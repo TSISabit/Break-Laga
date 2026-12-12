@@ -11,7 +11,6 @@ import { soundEngine } from './utils/soundEngine';
 const INITIAL_HUD = {
   score: 0,
   lanesCrossed: 0,
-  speedKmh: 0,
   charge: 100,
   handActive: false,
   canRaiseHand: true,
@@ -22,6 +21,7 @@ const INITIAL_HUD = {
   nearbyEntities: [],
 };
 
+const VALID_CHARS = ['student', 'office', 'mama'];
 const THEME_ORDER = ['day', 'evening', 'rain'];
 
 export default function App() {
@@ -32,9 +32,10 @@ export default function App() {
   const [district, setDistrict] = useState(
     () => localStorage.getItem('bl_district') || 'ঢাকা'
   );
-  const [character, setCharacter] = useState(
-    () => localStorage.getItem('bl_avatar3d') || 'rickshaw'
-  );
+  const [character, setCharacter] = useState(() => {
+    const saved = localStorage.getItem('bl_character');
+    return VALID_CHARS.includes(saved) ? saved : 'student';
+  });
   const [theme, setTheme] = useState(
     () => localStorage.getItem('bl_theme') || 'day'
   );
@@ -59,7 +60,7 @@ export default function App() {
   }, [playerName, district, bestScore]);
 
   useEffect(() => {
-    localStorage.setItem('bl_avatar3d', character);
+    localStorage.setItem('bl_character', character);
   }, [character]);
 
   useEffect(() => {
@@ -71,7 +72,7 @@ export default function App() {
       const res = await fetchStats();
       setStats(res);
     } catch {
-      // ব্যাকএন্ড অফলাইন থাকলেও গেম চলবে
+      // অফলাইন হলেও চলবে
     }
   }, []);
 
@@ -209,7 +210,7 @@ export default function App() {
 
           <MobileControls
             hud={hud}
-            onSteer={(dir) => canvasRef.current?.setSteer(dir)}
+            onMove={(dx, dz) => canvasRef.current?.move(dx, dz)}
             onHandRaise={() => canvasRef.current?.raiseHand()}
           />
         </>

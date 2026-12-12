@@ -2,9 +2,10 @@ import { CloudRain, Play, Sun, Sunset, Trophy, Volume2, VolumeX } from 'lucide-r
 import { DISTRICTS } from '../data/dhakaData';
 import { soundEngine } from '../utils/soundEngine';
 
-const AVATARS = [
-  { id: 'rickshaw', label: 'ব্যাটারি রিকশা', emoji: '🛺' },
-  { id: 'pedestrian', label: 'পায়ে হেঁটে', emoji: '🏃' },
+const CHARACTERS = [
+  { id: 'student', label: 'স্টুডেন্ট', emoji: '🎒' },
+  { id: 'office', label: 'অফিস ভাই', emoji: '👔' },
+  { id: 'mama', label: 'ঢাকাইয়া মামা', emoji: '🧣' },
 ];
 
 const THEMES = [
@@ -35,7 +36,6 @@ export default function StartScreen({
 
   return (
     <div className="fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-4 sm:p-6">
-      {/* টপ বার */}
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
@@ -82,36 +82,34 @@ export default function StartScreen({
         </div>
       </div>
 
-      {/* উপরের দিকে টাইটেল — যাতে নিচের 3D রিকশা আর রাস্তা একদম পরিষ্কার দেখা যায় */}
       <div className="text-center select-none mt-2 mb-auto">
         <h1 className="font-rickshaw text-7xl sm:text-8xl text-amber-300 drop-shadow-[0_6px_0_rgba(15,23,42,0.95)] leading-none">
           ব্রেক লাগা!
         </h1>
-        <p className="inline-block mt-2.5 px-4 py-1 rounded-full bg-slate-950/65 backdrop-blur-xs text-white text-xs sm:text-sm font-semibold border border-white/20">
-          3D ঢাকার রাস্তা • বাস-লেগুনা-উল্টো বাইক বাঁচিয়ে সামনে আগাও!
+        <p className="inline-block mt-2.5 px-4 py-1 rounded-full bg-slate-950/70 backdrop-blur-xs text-white text-xs sm:text-sm font-semibold border border-white/20">
+          3D ঢাকার রাস্তা পারাপার • হাত দেখাও, বাস-লেগুনা-উল্টো বাইক বাঁচিয়ে ওপারে যাও!
         </p>
       </div>
 
-      {/* নিচে স্লিক মিনিমাল প্লে ডক */}
       <div className="pointer-events-auto w-full max-w-xl mx-auto space-y-2.5">
         <div className="flex items-center justify-center gap-2">
-          {AVATARS.map((a) => (
+          {CHARACTERS.map((c) => (
             <button
-              key={a.id}
+              key={c.id}
               type="button"
               onClick={() => {
                 soundEngine.init();
                 soundEngine.playStep();
-                setCharacter(a.id);
+                setCharacter(c.id);
               }}
               className={`px-4 py-1.5 rounded-full text-xs font-bold border transition flex items-center gap-1.5 cursor-pointer ${
-                character === a.id
+                character === c.id
                   ? 'bg-amber-400 text-slate-950 border-slate-950 shadow-lg scale-105'
                   : 'bg-slate-950/75 text-white border-white/20 hover:bg-slate-950/90 backdrop-blur-md'
               }`}
             >
-              <span>{a.emoji}</span>
-              <span>{a.label}</span>
+              <span>{c.emoji}</span>
+              <span>{c.label}</span>
             </button>
           ))}
         </div>
@@ -147,7 +145,7 @@ export default function StartScreen({
             className="px-7 py-2.5 rounded-xl sm:rounded-full bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 font-extrabold text-base flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0 shadow-lg"
           >
             <Play className="w-4 h-4 fill-slate-950" />
-            রাস্তায় নামো!
+            রাস্তা পার হও!
           </button>
         </form>
       </div>

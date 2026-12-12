@@ -6,7 +6,7 @@ const GameCanvas = forwardRef(function GameCanvas(
     demoMode = false,
     isActive = false,
     theme = 'day',
-    character = 'rickshaw',
+    character = 'student',
     onHudUpdate,
     onGameOver,
   },
@@ -14,13 +14,14 @@ const GameCanvas = forwardRef(function GameCanvas(
 ) {
   const mountRef = useRef(null);
   const worldRef = useRef(null);
+  const touchStartRef = useRef(null);
+  const lastStepTimeRef = useRef(0);
   const callbacksRef = useRef({ onHudUpdate, onGameOver });
 
   useEffect(() => {
     callbacksRef.current = { onHudUpdate, onGameOver };
   }, [onHudUpdate, onGameOver]);
 
-  // Three.js 3D ওয়ার্ল্ড মাউন্ট
   useEffect(() => {
     if (!mountRef.current) return;
     const world = new DhakaWorld3D(mountRef.current, {
@@ -51,8 +52,9 @@ const GameCanvas = forwardRef(function GameCanvas(
   }, [demoMode]);
 
   useImperativeHandle(ref, () => ({
-    setSteer(dir) {
-      worldRef.current?.setTouchSteer(dir);
+    move(dCol, dRow) {
+      if (!isActive) return;
+      worldRef.current?.movePlayer(dCol, dRow);
     },
     raiseHand() {
       if (!isActive) return;
@@ -66,41 +68,68 @@ const GameCanvas = forwardRef(function GameCanvas(
     },
   }));
 
-  // স্মুথ কিবোর্ড কন্ট্রোল (WASD / Arrow + Space)
+  // রাস্তা পার হওয়ার কন্ট্রোল: WASD / Arrow Keys + Space দিয়ে হাত দেখানো
   useEffect(() => {
-    const down = (e) => {
+    const onKeyDown = (e) => {
       if (!isActive || !worldRef.current) return;
       const k = e.key;
-      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Spacebar'].includes(k)) {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Spacebar'].includes(k)) {
         e.preventDefault();
       }
-      if (k === 'ArrowLeft' || k === 'a' || k === 'A') worldRef.current.setKey('left', true);
-      if (k === 'ArrowRight' || k === 'd' || k === 'D') worldRef.current.setKey('right', true);
-      if (k === 'ArrowUp' || k === 'w' || k === 'W') worldRef.current.setKey('up', true);
-      if (k === 'ArrowDown' || k === 's' || k === 'S') worldRef.current.setKey('down', true);
-      if ((k === ' ' || k === 'e' || k === 'E') && !e.repeat) {
-        worldRef.current.triggerHandRaise();
+
+      if (k === ' ' || k === 'e' || k === 'E') {
+        if (!e.repeat) worldRef.current.triggerHandRaise();
+        return;
       }
+
+      // ধরে রাখলে স্মুথ স্টেপ কুলডাউন (১৬০ms)
+      const now = performance.now();
+      if (e.repeat && now - lastStepTimeRef.current < 160) return;
+
+      let moved = false;
+      if (k === 'ArrowUp' || k === 'w' || k === 'W') moved = worldRef.current.movePlayer(0, 1);
+      else if (k === 'ArrowDown' || k === 's' || k === 'S') moved = worldRef.current.movePlayer(0, -1);
+      else if (k === 'ArrowLeft' || k === 'a' || k === 'A') moved = worldRef.current.movePlayer(-1, 0);
+      else if (k === 'ArrowRight' || k === 'd' || k === 'D') moved = worldRef.current.movePlayer(1, 0);
+
+      if (moved) lastStepTimeRef.current = now;
     };
 
-    const up = (e) => {
-      if (!worldRef.current) return;
-      const k = e.key;
-      if (k === 'ArrowLeft' || k === 'a' || k === 'A') worldRef.current.setKey('left', false);
-      if (k === 'ArrowRight' || k === 'd' || k === 'D') worldRef.current.setKey('right', false);
-      if (k === 'ArrowUp' || k === 'w' || k === 'W') worldRef.current.setKey('up', false);
-      if (k === 'ArrowDown' || k === 's' || k === 'S') worldRef.current.setKey('down', false);
-    };
-
-    window.addEventListener('keydown', down);
-    window.addEventListener('keyup', up);
-    return () => {
-      window.removeEventListener('keydown', down);
-      window.removeEventListener('keyup', up);
-    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, [isActive]);
 
-  return <div ref={mountRef} className="fixed inset-0 w-screen h-screen z-0 overflow-hidden" />;
+  // মোবাইলে ট্যাপ করলে সামনে, সোয়াইপ করলে ডান-বাম-পেছনে
+  const handleTouchStart = (e) => {
+    if (!isActive || e.touches.length === 0) return;
+    const t = e.touches[0];
+    touchStartRef.current = { x: t.clientX, y: t.clientY };
+  };
+
+  const handleTouchEnd = (e) => {
+    if (!isActive || !touchStartRef.current || e.changedTouches.length === 0) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStartRef.current.x;
+    const dy = t.clientY - touchStartRef.current.y;
+    touchStartRef.current = null;
+
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) {
+      worldRef.current?.movePlayer(0, 1);
+    } else if (Math.abs(dx) > Math.abs(dy)) {
+      worldRef.current?.movePlayer(dx > 0 ? 1 : -1, 0);
+    } else {
+      worldRef.current?.movePlayer(0, dy < 0 ? 1 : -1);
+    }
+  };
+
+  return (
+    <div
+      ref={mountRef}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      className="fixed inset-0 w-screen h-screen z-0 overflow-hidden touch-none"
+    />
+  );
 });
 
 export default GameCanvas;

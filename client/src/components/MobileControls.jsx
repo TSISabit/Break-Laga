@@ -1,52 +1,67 @@
-import { ChevronLeft, ChevronRight, Hand } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Hand } from 'lucide-react';
 
-export default function MobileControls({ onSteer, onHandRaise, hud }) {
+export default function MobileControls({ onMove, onHandRaise, hud }) {
   const isReady = hud?.canRaiseHand;
   const isActive = hud?.handActive;
 
+  const press = (fn) => (e) => {
+    e.preventDefault();
+    fn();
+  };
+
   return (
     <div className="fixed bottom-12 left-4 right-4 z-20 pointer-events-none flex items-end justify-between select-none">
-      {/* মোবাইলে ডান-বাম স্টিয়ারিং বাটন */}
-      <div className="md:hidden pointer-events-auto flex items-center gap-2">
+      {/* মোবাইলে ৪-মুখী হাঁটার D-Pad */}
+      <div className="md:hidden pointer-events-auto grid grid-cols-3 gap-1.5 w-36 bg-slate-950/60 backdrop-blur-md p-2 rounded-2xl border border-white/20">
+        <div />
         <button
           type="button"
-          onPointerDown={() => onSteer(-1)}
-          onPointerUp={() => onSteer(0)}
-          onPointerLeave={() => onSteer(0)}
-          className="w-14 h-14 rounded-2xl bg-slate-950/70 active:bg-amber-400 active:text-slate-950 text-white border border-white/25 flex items-center justify-center backdrop-blur-md"
+          onPointerDown={press(() => onMove(0, 1))}
+          aria-label="সামনে"
+          className="h-11 rounded-xl bg-white/15 active:bg-amber-400 active:text-slate-950 text-white flex items-center justify-center"
         >
-          <ChevronLeft className="w-8 h-8" />
+          <ArrowUp className="w-5 h-5" />
+        </button>
+        <div />
+        <button
+          type="button"
+          onPointerDown={press(() => onMove(-1, 0))}
+          aria-label="বামে"
+          className="h-11 rounded-xl bg-white/15 active:bg-amber-400 active:text-slate-950 text-white flex items-center justify-center"
+        >
+          <ArrowLeft className="w-5 h-5" />
         </button>
         <button
           type="button"
-          onPointerDown={() => onSteer(1)}
-          onPointerUp={() => onSteer(0)}
-          onPointerLeave={() => onSteer(0)}
-          className="w-14 h-14 rounded-2xl bg-slate-950/70 active:bg-amber-400 active:text-slate-950 text-white border border-white/25 flex items-center justify-center backdrop-blur-md"
+          onPointerDown={press(() => onMove(0, -1))}
+          aria-label="পেছনে"
+          className="h-11 rounded-xl bg-white/15 active:bg-amber-400 active:text-slate-950 text-white flex items-center justify-center"
         >
-          <ChevronRight className="w-8 h-8" />
+          <ArrowDown className="w-5 h-5" />
+        </button>
+        <button
+          type="button"
+          onPointerDown={press(() => onMove(1, 0))}
+          aria-label="ডানে"
+          className="h-11 rounded-xl bg-white/15 active:bg-amber-400 active:text-slate-950 text-white flex items-center justify-center"
+        >
+          <ArrowRight className="w-5 h-5" />
         </button>
       </div>
 
-      {/* ডেস্কটপে ছোট্ট কন্ট্রোল হিন্ট */}
+      {/* ডেস্কটপে ছোট্ট কন্ট্রোল গাইড */}
       <div className="hidden md:flex items-center gap-2 bg-slate-950/70 backdrop-blur-md text-white/90 text-xs px-3.5 py-2 rounded-full border border-white/20">
-        <kbd className="px-1.5 py-0.5 rounded bg-white/15 text-amber-300 font-bold">A / D</kbd>
-        <span>কাটাও</span>
-        <span className="opacity-40">•</span>
-        <kbd className="px-1.5 py-0.5 rounded bg-white/15 text-amber-300 font-bold">W / S</kbd>
-        <span>স্পিড</span>
+        <kbd className="px-1.5 py-0.5 rounded bg-white/15 text-amber-300 font-bold">W A S D</kbd>
+        <span>রাস্তা পার হও</span>
         <span className="opacity-40">•</span>
         <kbd className="px-1.5 py-0.5 rounded bg-white/15 text-amber-300 font-bold">Space</kbd>
-        <span>হাত দেখাও</span>
+        <span>হাত দেখাও!</span>
       </div>
 
       {/* ডান কোণায় "হাত দেখাও!" বাটন */}
       <button
         type="button"
-        onPointerDown={(e) => {
-          e.preventDefault();
-          onHandRaise();
-        }}
+        onPointerDown={press(onHandRaise)}
         disabled={!isReady}
         className={`pointer-events-auto px-5 py-3 rounded-full border-2 border-slate-950 font-extrabold flex items-center gap-2 shadow-xl transition ${
           isActive
@@ -58,7 +73,7 @@ export default function MobileControls({ onSteer, onHandRaise, hud }) {
       >
         <Hand className="w-5 h-5" />
         <span className="text-sm sm:text-base">
-          {isActive ? 'গাড়ি থামছে!' : isReady ? 'হাত দেখাও! [Space]' : 'চার্জ হচ্ছে...'}
+          {isActive ? 'হাত তোলা আছে!' : isReady ? 'হাত দেখাও! [Space]' : 'চার্জ হচ্ছে...'}
         </span>
       </button>
     </div>

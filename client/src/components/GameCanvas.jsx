@@ -171,7 +171,7 @@ const GameCanvas = forwardRef(function GameCanvas(
   };
 
   return (
-    <div className="relative w-full max-w-[480px] mx-auto rounded-2xl overflow-hidden border-4 border-yellow-400 dhaka-signboard bg-[#1f2328]">
+    <div className="relative w-full max-w-[480px] mx-auto rounded-2xl overflow-hidden border-4 border-slate-900 arcade-card bg-[#1f2328]">
       <canvas
         ref={canvasRef}
         width={CANVAS_WIDTH}

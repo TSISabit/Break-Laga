@@ -141,7 +141,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen asphalt-bg flex flex-col justify-between">
+    <div className="min-h-screen dhaka-day-bg flex flex-col justify-between">
       <main className="flex-1 flex flex-col items-center justify-center py-3 px-2">
         {screen === 'start' ? (
           <StartScreen
@@ -180,15 +180,17 @@ export default function App() {
               onHandRaise={() => canvasRef.current?.raiseHand()}
             />
 
-            <p className="text-center text-[11px] text-zinc-400 mt-2.5 hidden sm:block">
-              কিবোর্ড: <strong className="text-yellow-300">Arrow / WASD</strong> দিয়ে হাঁটো •{' '}
-              <strong className="text-yellow-300">Space / E</strong> দিয়ে হাত দেখাও!
+            {/* আপডেট #1: লাইট ব্যাকগ্রাউন্ডের জন্য ডার্ক টেক্সট */}
+            <p className="text-center text-xs text-slate-600 mt-2.5 hidden sm:block">
+              কিবোর্ড: <strong className="text-slate-900">Arrow / WASD</strong> দিয়ে হাঁটো •{' '}
+              <strong className="text-slate-900">Space / E</strong> দিয়ে হাত দেখাও!
             </p>
           </div>
         )}
       </main>
 
-      <footer className="py-2.5 text-center text-[11px] text-zinc-500 border-t border-zinc-800/70">
+      {/* আপডেট #2: লাইট ফুটার বর্ডার ও টেক্সট */}
+      <footer className="py-2.5 text-center text-xs text-slate-500 border-t border-slate-200/80">
         ব্রেক লাগা! 🚦 — ঢাকার রাস্তার ভালোবাসা ও আতঙ্ক থেকে তৈরি
       </footer>
 

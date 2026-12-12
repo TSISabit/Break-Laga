@@ -2,17 +2,46 @@ import { LANE_HEIGHT, PLAYABLE_WIDTH, TILE_SIZE } from './laneGenerator';
 import { MUD_SPLATTER_DURATION } from './gamePhysics';
 import { rowToScreenY } from './streetRenderer';
 
+const CHARACTER_STYLES = {
+  student: {
+    bag: '#1e3a8a',
+    shirt: '#0ea5e9',
+    accent: '#bae6fd',
+  },
+  office: {
+    bag: '#334155',
+    shirt: '#f8fafc',
+    accent: '#dc2626', // লাল টাই
+  },
+  mama: {
+    bag: '#dc2626', // লাল গামছা
+    shirt: '#16a34a', // সবুজ পাঞ্জাবি
+    accent: '#facc15',
+  },
+};
+
 export function drawPlayerAndEffects(ctx, state, time, viewWidth, viewHeight) {
   const playLeft = Math.floor((viewWidth - PLAYABLE_WIDTH) / 2);
 
-  // ডেমো মোডে প্লেয়ার আঁকা হবে না (স্টার্ট স্ক্রিনের লাইভ ব্যাকগ্রাউন্ড ক্লিন থাকবে)
+  // স্টার্ট স্ক্রিনে ক্লিক করলে সুন্দর রিপল রিং
+  for (const rp of state.clickRipples || []) {
+    const progress = 1 - rp.life / rp.maxLife;
+    ctx.save();
+    ctx.strokeStyle = `rgba(253, 224, 71, ${(1 - progress) * 0.85})`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(rp.x, rp.y, 10 + progress * 34, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   if (!state.demoMode) {
     const { player } = state;
     const px = playLeft + (player.visualCol + 0.5) * TILE_SIZE;
     const py = rowToScreenY(player.visualRow, state.cameraRow, viewHeight) + LANE_HEIGHT / 2;
     const isHandActive = state.handRaiseTimer > 0;
+    const style = CHARACTER_STYLES[state.character] || CHARACTER_STYLES.student;
 
-    // ১. "হাত দেখানো!" শকওয়েভ অরা
     if (isHandActive && player.alive) {
       const pulse = (Math.sin(time * 0.022) + 1) * 0.5;
       const radius = 64 + pulse * 20;
@@ -36,7 +65,6 @@ export function drawPlayerAndEffects(ctx, state, time, viewWidth, viewHeight) {
       ctx.setLineDash([]);
     }
 
-    // ২. 2.5D পথচারী ক্যারেক্টার
     ctx.save();
     ctx.translate(px, py);
 
@@ -44,7 +72,6 @@ export function drawPlayerAndEffects(ctx, state, time, viewWidth, viewHeight) {
     const liftY = player.alive ? -hopProgress * 9 : 0;
     const scale = player.alive ? 1 + hopProgress * 0.12 : 0.8;
 
-    // মাটিতে ছায়া
     ctx.fillStyle = 'rgba(0,0,0,0.42)';
     ctx.beginPath();
     ctx.ellipse(0, 14, 14 - hopProgress * 3, 6.5, 0, 0, Math.PI * 2);
@@ -58,17 +85,21 @@ export function drawPlayerAndEffects(ctx, state, time, viewWidth, viewHeight) {
       ctx.textAlign = 'center';
       ctx.fillText('🕳️😵', 0, 7);
     } else {
-      // ব্যাকপ্যাক
-      ctx.fillStyle = '#1e3a8a';
+      // ব্যাগ / গামছা
+      ctx.fillStyle = style.bag;
       ctx.beginPath();
       ctx.roundRect(-12, -3, 24, 15, 5);
       ctx.fill();
 
       // শার্ট / পাঞ্জাবি
-      ctx.fillStyle = isHandActive ? '#facc15' : '#0ea5e9';
+      ctx.fillStyle = isHandActive ? '#facc15' : style.shirt;
       ctx.beginPath();
       ctx.roundRect(-14, -10, 28, 17, 7);
       ctx.fill();
+
+      // টাই / কলার অ্যাকসেন্ট
+      ctx.fillStyle = style.accent;
+      ctx.fillRect(-2.5, -8, 5, 8);
 
       // মাথা ও চুল
       ctx.fillStyle = '#fed7aa';
@@ -96,7 +127,6 @@ export function drawPlayerAndEffects(ctx, state, time, viewWidth, viewHeight) {
     ctx.restore();
   }
 
-  // ৩. ফ্লোটিং ঢাকাইয়া ডায়ালগ
   for (const ft of state.floatingTexts) {
     const fx = playLeft + (ft.col + 0.5) * TILE_SIZE;
     const fy = rowToScreenY(ft.row, state.cameraRow, viewHeight) - ft.offsetY;
@@ -110,7 +140,7 @@ export function drawPlayerAndEffects(ctx, state, time, viewWidth, viewHeight) {
     const textWidth = ctx.measureText(ft.text).width;
     const boxX = Math.max(12, Math.min(viewWidth - textWidth - 28, fx - textWidth / 2 - 10));
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
     ctx.beginPath();
     ctx.roundRect(boxX, fy - 17, textWidth + 20, 26, 13);
     ctx.fill();
@@ -120,29 +150,27 @@ export function drawPlayerAndEffects(ctx, state, time, viewWidth, viewHeight) {
     ctx.restore();
   }
 
-  // ৪. নতুন এলাকা ব্যানার (ফ্লোটিং HUD-এর নিচে)
   if (!state.demoMode && state.landmarkBanner && state.landmarkBanner.timer > 0) {
     const alpha = Math.min(1, state.landmarkBanner.timer / 450);
     ctx.save();
     ctx.globalAlpha = alpha;
     const bannerW = Math.min(340, viewWidth - 32);
-    ctx.fillStyle = 'rgba(4, 108, 78, 0.96)';
+    ctx.fillStyle = 'rgba(4, 108, 78, 0.95)';
     ctx.beginPath();
-    ctx.roundRect(viewWidth / 2 - bannerW / 2, 82, bannerW, 36, 10);
+    ctx.roundRect(viewWidth / 2 - bannerW / 2, 74, bannerW, 34, 17);
     ctx.fill();
 
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 1.5;
     ctx.stroke();
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 14px "Hind Siliguri", sans-serif';
+    ctx.font = 'bold 13.5px "Hind Siliguri", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(state.landmarkBanner.text, viewWidth / 2, 105);
+    ctx.fillText(state.landmarkBanner.text, viewWidth / 2, 96);
     ctx.restore();
   }
 
-  // ৫. পুরো স্ক্রিনে কাদা-পানি ছিটার ওভারলে!
   if (!state.demoMode && state.mudTimer > 0 && state.mudBlobs.length > 0) {
     const fade = Math.min(1, state.mudTimer / (MUD_SPLATTER_DURATION * 0.55));
     ctx.save();

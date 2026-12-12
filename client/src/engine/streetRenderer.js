@@ -1,4 +1,4 @@
-import { LANE_HEIGHT, PLAYABLE_COLS, PLAYABLE_WIDTH, TILE_SIZE } from './laneGenerator';
+import { LANE_HEIGHT, PLAYABLE_WIDTH, TILE_SIZE } from './laneGenerator';
 
 export function rowToScreenY(row, cameraRow, viewHeight) {
   return viewHeight - (row - cameraRow + 2.6) * LANE_HEIGHT;
@@ -14,25 +14,20 @@ function drawShopOrStall(ctx, x, y, shop) {
   const w = TILE_SIZE - 6;
   const h = LANE_HEIGHT - 10;
 
-  // 2.5D ড্রপ শ্যাডো
   ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
   drawRoundedRect(ctx, x + 7, y + 11, w, h, 6);
 
-  // টিনের বেড়া/দেয়াল (নিচের এক্সট্রুশন)
   ctx.fillStyle = '#334155';
   drawRoundedRect(ctx, x + 3, y + 11, w, h - 4, 5);
 
-  // রঙিন টিন/ত্রিপল চাল
   ctx.fillStyle = shop?.roof || '#0284c7';
   drawRoundedRect(ctx, x + 3, y + 4, w, h - 10, 5);
 
-  // টিনের ঢেউখেলানো স্ট্রাইপ
   ctx.fillStyle = 'rgba(255,255,255,0.14)';
   for (let s = 8; s < w - 6; s += 10) {
     ctx.fillRect(x + 3 + s, y + 5, 3, h - 12);
   }
 
-  // ঢাকাইয়া বাংলা সাইনবোর্ড
   ctx.fillStyle = '#0f172a';
   drawRoundedRect(ctx, x + 6, y + 12, w - 6, 20, 3);
 
@@ -67,7 +62,6 @@ function drawKrishnachuraTree(ctx, x, y) {
   ctx.arc(cx - 6, cy - 7, 9, 0, Math.PI * 2);
   ctx.fill();
 
-  // লাল কৃষ্ণচূড়া ফুল
   ctx.fillStyle = '#ef4444';
   [
     [8, -6],
@@ -85,18 +79,15 @@ function drawMetroPillar(ctx, x, y) {
   const cx = x + TILE_SIZE / 2;
   const cy = y + LANE_HEIGHT / 2;
 
-  // বিশাল মেট্রো রেল কংক্রিট পিলার + শ্যাডো
   ctx.fillStyle = 'rgba(0,0,0,0.42)';
   drawRoundedRect(ctx, cx - 18, cy - 12, 42, 38, 8);
 
   ctx.fillStyle = '#64748b';
   drawRoundedRect(ctx, cx - 20, cy - 18, 40, 38, 7);
 
-  // উপরের ক্যাপ (2.5D ডেপথ)
   ctx.fillStyle = '#cbd5e1';
   drawRoundedRect(ctx, cx - 20, cy - 22, 40, 26, 7);
 
-  // মেট্রো পিলারের গায়ে লাগানো কোচিং/রাজনৈতিক পোস্টার!
   ctx.fillStyle = '#15803d';
   ctx.fillRect(cx - 14, cy - 14, 12, 12);
   ctx.fillStyle = '#facc15';
@@ -115,7 +106,6 @@ function drawRoadBarrier(ctx, x, y) {
   ctx.fillStyle = 'rgba(0,0,0,0.35)';
   drawRoundedRect(ctx, cx - 22, cy - 4, 46, 16, 4);
 
-  // কমলা-সাদা ঢাকা ওয়াসা/পুলিশ ব্যারিয়ার
   ctx.fillStyle = '#f97316';
   drawRoundedRect(ctx, cx - 23, cy - 10, 46, 18, 4);
 
@@ -128,19 +118,16 @@ function drawManholeWithRedRag(ctx, x, y, time) {
   const cx = x + TILE_SIZE / 2;
   const cy = y + LANE_HEIGHT / 2;
 
-  // ভাঙা কনক্রিট রিম
   ctx.fillStyle = '#52525b';
   ctx.beginPath();
   ctx.arc(cx, cy, 21, 0, Math.PI * 2);
   ctx.fill();
 
-  // গভীর কালো ড্রেন গর্ত
   ctx.fillStyle = '#09090b';
   ctx.beginPath();
   ctx.arc(cx, cy, 15, 0, Math.PI * 2);
   ctx.fill();
 
-  // খাঁটি ঢাকার স্টাইল: গর্তের ভেতর পুঁতে রাখা গাছের ডাল + উড়ন্ত লাল কাপড়!
   ctx.strokeStyle = '#78350f';
   ctx.lineWidth = 3;
   ctx.beginPath();
@@ -159,82 +146,81 @@ function drawManholeWithRedRag(ctx, x, y, time) {
   ctx.fill();
 }
 
-function drawPuddle(ctx, x, width, y, time) {
+function drawPuddle(ctx, x, width, y, time, isRain) {
   const cx = x + width / 2;
   const cy = y + LANE_HEIGHT / 2;
 
-  ctx.fillStyle = 'rgba(113, 63, 18, 0.72)';
+  ctx.fillStyle = isRain ? 'rgba(56, 108, 138, 0.58)' : 'rgba(113, 63, 18, 0.72)';
   ctx.beginPath();
   ctx.ellipse(cx, cy, width / 2, 18, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = 'rgba(161, 98, 7, 0.58)';
+  ctx.fillStyle = isRain ? 'rgba(125, 211, 252, 0.34)' : 'rgba(161, 98, 7, 0.58)';
   ctx.beginPath();
   ctx.ellipse(cx - 5, cy - 2, width / 2.8, 11, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  const pulse = (Math.sin(time * 0.006 + x) + 1) * 0.5;
-  ctx.strokeStyle = `rgba(254, 240, 138, ${0.18 + pulse * 0.24})`;
+  const pulse = (Math.sin(time * 0.008 + x) + 1) * 0.5;
+  ctx.strokeStyle = isRain
+    ? `rgba(224, 242, 254, ${0.28 + pulse * 0.3})`
+    : `rgba(254, 240, 138, ${0.18 + pulse * 0.24})`;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.ellipse(cx, cy, 10 + pulse * 10, 5 + pulse * 4, 0, 0, Math.PI * 2);
   ctx.stroke();
 }
 
-function draw25DVehicle(ctx, v, screenX, laneY, time) {
+function draw25DVehicle(ctx, v, screenX, laneY, time, theme) {
   const vy = laneY + (LANE_HEIGHT - v.height) / 2;
   const cx = screenX + v.width / 2;
   const cy = vy + v.height / 2;
 
+  // ক্লিক করলে গাড়ি একটু লাফাবে!
+  const bounce = v.bounceTimer > 0 ? Math.sin((v.bounceTimer / 260) * Math.PI) : 0;
+
   ctx.save();
-  ctx.translate(cx, cy);
-  if (v.direction === -1) ctx.scale(-1, 1);
+  ctx.translate(cx, cy - bounce * 7);
+  const s = 1 + bounce * 0.08;
+  ctx.scale(v.direction === -1 ? -s : s, s);
 
   const w = v.width;
   const h = v.height;
   const left = -w / 2;
   const top = -h / 2;
 
-  // গাড়ির 2.5D ছায়া
   ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
-  drawRoundedRect(ctx, left + 4, top + 8, w, h, 8);
+  drawRoundedRect(ctx, left + 4, top + 8 + bounce * 6, w, h, 8);
 
-  // সামনের হেডলাইট গ্লো (সব গাড়ির জন্য হালকা)
-  ctx.fillStyle =
-    v.type === 'wrongBike'
-      ? 'rgba(254, 240, 138, 0.36)'
-      : 'rgba(254, 249, 195, 0.16)';
+  // বিকাল বা বৃষ্টিতে হেডলাইট বিম আরও উজ্জ্বল হবে!
+  const beamAlpha =
+    theme === 'rain' ? 0.38 : theme === 'evening' ? 0.3 : v.type === 'wrongBike' ? 0.36 : 0.14;
+  const beamLen = theme === 'rain' || v.type === 'wrongBike' ? 68 : 38;
+  ctx.fillStyle = `rgba(254, 240, 138, ${beamAlpha})`;
   ctx.beginPath();
   ctx.moveTo(left + w - 2, -h * 0.26);
-  ctx.lineTo(left + w + (v.type === 'wrongBike' ? 56 : 30), -h * 0.55);
-  ctx.lineTo(left + w + (v.type === 'wrongBike' ? 56 : 30), h * 0.55);
+  ctx.lineTo(left + w + beamLen, -h * 0.62);
+  ctx.lineTo(left + w + beamLen, h * 0.62);
   ctx.lineTo(left + w - 2, h * 0.26);
   ctx.closePath();
   ctx.fill();
 
   if (v.type === 'bus') {
-    // 2.5D বডি (নিচের এক্সট্রুডেড অংশ)
     ctx.fillStyle = '#0f172a';
     drawRoundedRect(ctx, left, top + 4, w, h, 7);
 
-    // বাসের মেইন ছাদ ও বডি
     ctx.fillStyle = v.color;
     drawRoundedRect(ctx, left, top - 6, w, h - 2, 7);
 
-    // ঢাকার বাসের সাদা-হলুদ স্ট্রাইপ
     ctx.fillStyle = '#f8fafc';
     ctx.fillRect(left + 4, top + h - 13, w - 8, 4);
 
-    // ছাদের ক্যারিয়ার র‍্যাক
     ctx.strokeStyle = 'rgba(255,255,255,0.35)';
     ctx.lineWidth = 2;
     ctx.strokeRect(left + 16, top, w - 42, h - 18);
 
-    // সামনের বড় উইন্ডশিল্ড
     ctx.fillStyle = '#1e293b';
     drawRoundedRect(ctx, left + w - 18, top - 2, 13, h - 10, 3);
 
-    // বাংলা নাম (ফ্লিপ সোজা রেখে)
     ctx.save();
     if (v.direction === -1) ctx.scale(-1, 1);
     ctx.fillStyle = '#fef08a';
@@ -243,11 +229,9 @@ function draw25DVehicle(ctx, v, screenX, laneY, time) {
     ctx.fillText(v.label, 0, 1);
     ctx.restore();
   } else if (v.type === 'leguna') {
-    // নিচের 2.5D বডি
     ctx.fillStyle = '#0f172a';
     drawRoundedRect(ctx, left + 8, top + 3, w - 8, h, 6);
 
-    // লেগুনার উঁচু বক্স ছাদ
     ctx.fillStyle = v.color;
     drawRoundedRect(ctx, left + 8, top - 5, w - 8, h - 2, 6);
 
@@ -258,7 +242,6 @@ function draw25DVehicle(ctx, v, screenX, laneY, time) {
     ctx.fillStyle = '#0f172a';
     drawRoundedRect(ctx, left + w - 16, top - 1, 10, h - 10, 2);
 
-    // পেছনে পাদানিতে ঝুলে থাকা হেল্পার!
     ctx.fillStyle = '#334155';
     ctx.fillRect(left + 1, -6, 7, 12);
     ctx.fillStyle = '#fed7aa';
@@ -278,28 +261,23 @@ function draw25DVehicle(ctx, v, screenX, laneY, time) {
     ctx.fillText('লেগুনা', 4, 1);
     ctx.restore();
   } else if (v.type === 'cng') {
-    // সবুজ ঢাকার সিএনজি (2.5D)
     ctx.fillStyle = '#14532d';
     drawRoundedRect(ctx, left, top + 3, w, h, 10);
 
     ctx.fillStyle = v.color;
     drawRoundedRect(ctx, left, top - 4, w, h - 2, 10);
 
-    // কালো রেক্সিন হুড
     ctx.fillStyle = '#1f2937';
     drawRoundedRect(ctx, left + 4, top, w * 0.58, h - 10, 6);
 
-    // সামনের হলুদ নম্বর প্লেট
     ctx.fillStyle = '#facc15';
     ctx.fillRect(left + w - 8, top + 4, 4, h - 16);
   } else if (v.type === 'rickshaw') {
-    // চাকা ও ফ্রেম
     ctx.fillStyle = '#475569';
     ctx.fillRect(left + w - 22, -2, 19, 4);
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(left + w - 11, -11, 3, 22);
 
-    // চালক (গামছা কাঁধে!)
     ctx.fillStyle = '#dc2626';
     drawRoundedRect(ctx, left + w - 21, -7, 10, 14, 4);
     ctx.fillStyle = '#fed7aa';
@@ -307,7 +285,6 @@ function draw25DVehicle(ctx, v, screenX, laneY, time) {
     ctx.arc(left + w - 16, -2, 5.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // 2.5D রঙিন রিকশা হুড + ফুলের রিকশা-আর্ট
     ctx.fillStyle = '#1e293b';
     drawRoundedRect(ctx, left, top + 4, w - 21, h - 4, 8);
 
@@ -331,7 +308,6 @@ function draw25DVehicle(ctx, v, screenX, laneY, time) {
     ctx.fillStyle = v.color;
     drawRoundedRect(ctx, left, top - 3, w, h - 2, 9);
 
-    // উইন্ডশিল্ড ও ছাদ
     ctx.fillStyle = '#1e293b';
     drawRoundedRect(ctx, left + 13, top + 1, 14, h - 10, 3);
     drawRoundedRect(ctx, left + w - 27, top + 1, 14, h - 10, 3);
@@ -344,7 +320,6 @@ function draw25DVehicle(ctx, v, screenX, laneY, time) {
     ctx.fillStyle = v.color;
     drawRoundedRect(ctx, left + 8, top, w - 16, h - 5, 4);
 
-    // হেলমেট
     ctx.fillStyle = '#f8fafc';
     ctx.beginPath();
     ctx.arc(left + w / 2 - 2, -2, 6.5, 0, Math.PI * 2);
@@ -353,7 +328,6 @@ function draw25DVehicle(ctx, v, screenX, laneY, time) {
     ctx.fillRect(left + w / 2 + 1, -5, 4, 6);
   }
 
-  // ব্রেক লাইট (যখন হাত দেখে থামে!)
   if (v.isBraking) {
     ctx.fillStyle = '#ef4444';
     ctx.shadowColor = '#ef4444';
@@ -363,7 +337,6 @@ function draw25DVehicle(ctx, v, screenX, laneY, time) {
     ctx.shadowBlur = 0;
   }
 
-  // বাস/লেগুনা/উল্টো বাইক হেডলাইট ফ্ল্যাশ
   if (!v.obeysHand && Math.sin(time * 0.016) > 0.2) {
     ctx.fillStyle = '#fef08a';
     ctx.fillRect(left + w - 2, top + 2, 3, 6);
@@ -373,12 +346,40 @@ function draw25DVehicle(ctx, v, screenX, laneY, time) {
   ctx.restore();
 }
 
-export function drawDhakaStreet(ctx, state, time, viewWidth, viewHeight) {
+export function drawWeatherAtmosphere(ctx, theme, time, viewWidth, viewHeight) {
+  if (theme === 'evening') {
+    // ঢাকার সোনালি বিকালের সূর্যাস্ত আভা
+    const grad = ctx.createLinearGradient(0, 0, 0, viewHeight);
+    grad.addColorStop(0, 'rgba(234, 88, 12, 0.22)');
+    grad.addColorStop(0.55, 'rgba(180, 83, 9, 0.12)');
+    grad.addColorStop(1, 'rgba(30, 27, 75, 0.28)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, viewWidth, viewHeight);
+  } else if (theme === 'rain') {
+    // বর্ষার মেঘলা ঢাকা + তির্যক বৃষ্টির ফোঁটা
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+    ctx.fillRect(0, 0, viewWidth, viewHeight);
+
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    const dropCount = 75;
+    for (let i = 0; i < dropCount; i++) {
+      const rx = ((i * 197 + time * 0.32) % (viewWidth + 120)) - 60;
+      const ry = (i * 113 + time * 0.95) % (viewHeight + 60);
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx - 7, ry + 20);
+    }
+    ctx.stroke();
+  }
+}
+
+export function drawDhakaStreet(ctx, state, time, viewWidth, viewHeight, theme = 'day') {
   const playLeft = Math.floor((viewWidth - PLAYABLE_WIDTH) / 2);
   const playRight = playLeft + PLAYABLE_WIDTH;
+  const isRain = theme === 'rain';
 
-  // পিচঢালা বেস
-  ctx.fillStyle = '#25292e';
+  ctx.fillStyle = isRain ? '#1e242b' : '#2a2f36';
   ctx.fillRect(0, 0, viewWidth, viewHeight);
 
   const visibleLanes = Array.from(state.lanes.values()).sort((a, b) => a.row - b.row);
@@ -388,11 +389,9 @@ export function drawDhakaStreet(ctx, state, time, viewWidth, viewHeight) {
     if (y > viewHeight + LANE_HEIGHT || y + LANE_HEIGHT < -LANE_HEIGHT * 2) continue;
 
     if (lane.type === 'safe') {
-      // ঢাকার ফুটপাত ও রোড ডিভাইডার (পুরো স্ক্রিন জুড়ে)
-      ctx.fillStyle = '#52525b';
+      ctx.fillStyle = isRain ? '#3f4752' : '#575b63';
       ctx.fillRect(0, y, viewWidth, LANE_HEIGHT);
 
-      // ফুটপাতের ব্লক টাইলস
       ctx.strokeStyle = 'rgba(255,255,255,0.09)';
       ctx.lineWidth = 1;
       for (let tx = playLeft % TILE_SIZE; tx < viewWidth; tx += TILE_SIZE) {
@@ -402,14 +401,12 @@ export function drawDhakaStreet(ctx, state, time, viewWidth, viewHeight) {
         ctx.stroke();
       }
 
-      // হলুদ-কালো কার্ব স্ট্রাইপ
       for (let x = 0; x < viewWidth; x += 28) {
         ctx.fillStyle = Math.floor(x / 28) % 2 === 0 ? '#eab308' : '#18181b';
         ctx.fillRect(x, y, 28, 5);
         ctx.fillRect(x, y + LANE_HEIGHT - 5, 28, 5);
       }
 
-      // প্লেয়েবল এলাকার ভেতরের প্রপস
       for (const prop of lane.props) {
         const px = playLeft + prop.col * TILE_SIZE;
         if (prop.kind === 'teaStall') drawShopOrStall(ctx, px, y, prop.shop);
@@ -418,7 +415,6 @@ export function drawDhakaStreet(ctx, state, time, viewWidth, viewHeight) {
         else if (prop.kind === 'barrier') drawRoadBarrier(ctx, px, y);
       }
 
-      // ওয়াইড স্ক্রিনে দুই পাশের (Left & Right Flanks) ঢাকার দোকান, গাছ ও মেট্রো পিলার
       if (lane.flanks) {
         for (const item of lane.flanks.leftItems) {
           const fx = playLeft - item.slot * TILE_SIZE - 8;
@@ -436,12 +432,10 @@ export function drawDhakaStreet(ctx, state, time, viewWidth, viewHeight) {
         }
       }
 
-      // ফুটপাতের খোলা ম্যানহোল (লাল কাপড় বাঁধা ডালসহ!)
       for (const mCol of lane.manholes) {
         drawManholeWithRedRag(ctx, playLeft + mCol * TILE_SIZE, y, time);
       }
 
-      // ঢাকার সবুজ হাইওয়ে সাইনবোর্ড
       if (lane.landmark && lane.row > 0) {
         const signW = 260;
         const sx = viewWidth / 2 - signW / 2;
@@ -457,11 +451,15 @@ export function drawDhakaStreet(ctx, state, time, viewWidth, viewHeight) {
         ctx.fillText(`⬆ ${lane.landmark} ⬆`, viewWidth / 2, y + 20);
       }
     } else {
-      // মেইন পিচঢালা ঢাকার রাস্তা (পুরো স্ক্রিন জুড়ে)
-      ctx.fillStyle = lane.row % 2 === 0 ? '#2b3036' : '#262a30';
+      ctx.fillStyle = isRain
+        ? lane.row % 2 === 0
+          ? '#222831'
+          : '#1d232b'
+        : lane.row % 2 === 0
+          ? '#30363e'
+          : '#2b3038';
       ctx.fillRect(0, y, viewWidth, LANE_HEIGHT);
 
-      // টায়ারের দাগ ও পিচের ফাটল
       ctx.fillStyle = 'rgba(0,0,0,0.16)';
       ctx.fillRect(0, y + 14, viewWidth, 7);
       ctx.fillRect(0, y + LANE_HEIGHT - 21, viewWidth, 7);
@@ -478,7 +476,6 @@ export function drawDhakaStreet(ctx, state, time, viewWidth, viewHeight) {
         }
       }
 
-      // সাদা ড্যাশড লেন লাইন
       ctx.strokeStyle = 'rgba(255,255,255,0.22)';
       ctx.lineWidth = 2;
       ctx.setLineDash([22, 20]);
@@ -488,7 +485,6 @@ export function drawDhakaStreet(ctx, state, time, viewWidth, viewHeight) {
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // জেব্রা ক্রসিং (প্লেয়েবল করিডোরে)
       if (lane.hasZebra) {
         ctx.fillStyle = 'rgba(255,255,255,0.16)';
         for (let z = 14; z < PLAYABLE_WIDTH - 14; z += 44) {
@@ -496,14 +492,12 @@ export function drawDhakaStreet(ctx, state, time, viewWidth, viewHeight) {
         }
       }
 
-      // প্লেয়েবল ক্রসিং জোনের হালকা সাদা বর্ডার (শুধু ওয়াইড স্ক্রিনে, যেন খেলতে সুবিধা হয়)
       if (!state.demoMode && viewWidth > PLAYABLE_WIDTH + 40) {
-        ctx.fillStyle = 'rgba(250, 204, 21, 0.18)';
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.16)';
         ctx.fillRect(playLeft - 3, y, 3, LANE_HEIGHT);
         ctx.fillRect(playRight, y, 3, LANE_HEIGHT);
       }
 
-      // রং সাইড বাইক ওয়ার্নিং পেইন্ট
       if (lane.profileId === 'wrongBike') {
         ctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
         ctx.font = 'bold 12px "Hind Siliguri", sans-serif';
@@ -513,25 +507,22 @@ export function drawDhakaStreet(ctx, state, time, viewWidth, viewHeight) {
         ctx.fillText(arrow, playRight - 110, y + 36);
       }
 
-      // কাদা-পানি ও খোলা ম্যানহোল
       for (const puddle of lane.puddles) {
-        drawPuddle(ctx, playLeft + puddle.x, puddle.width, y, time);
+        drawPuddle(ctx, playLeft + puddle.x, puddle.width, y, time, isRain);
       }
       for (const mCol of lane.manholes) {
         drawManholeWithRedRag(ctx, playLeft + mCol * TILE_SIZE, y, time);
       }
 
-      // এই লেনের সব গাড়ি (পুরো স্ক্রিন জুড়ে)
       for (const v of lane.vehicles) {
         const sx = playLeft + v.x;
         if (sx + v.width < -60 || sx > viewWidth + 60) continue;
-        draw25DVehicle(ctx, v, sx, y, time);
+        draw25DVehicle(ctx, v, sx, y, time, theme);
       }
     }
 
-    // ঢাকার আইকনিক ঝুলন্ত কালো বিদ্যুতের তারের জট (মাঝেমধ্যে রাস্তার ওপর দিয়ে)
     if (lane.flanks?.hasWire) {
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.42)';
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.36)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(0, y + 6);

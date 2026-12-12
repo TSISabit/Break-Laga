@@ -1,34 +1,34 @@
-# ব্রেক লাগা! (Break Laga!) 🚦
+# Break Laga! (ব্রেক লাগা!) 🚦
 
-ঢাকার রাস্তা পার হওয়ার ফাস্ট-পেসড **3D ব্রাউজার আর্কেড গেম** — যেখানে হাত দেখালে রিকশা, সিএনজি ও প্রাইভেট কার ব্রেক কষে দাঁড়ায়, কিন্তু লোকাল বাস, লেগুনা, উল্টো বাইক আর লাল কাপড় বাঁধা খোলা ম্যানহোল কোনো পাত্তাই দেয় না!
+A fast-paced **3D Dhaka road-crossing browser arcade game** built with Three.js, React, Express, and MongoDB. Raise your hand to stop rickshaws, CNGs, and private cars — while dodging local buses, Legunas, wrong-way motorcycles, mud splashes, and open manholes that refuse to brake!
 
-## মূল ফিচার
+## Key Features
 
-- **3D ঢাকার রাস্তা (Three.js / WebGL):** মেট্রো রেল (MRT-6) ভায়াডাক্ট ও পোস্টার-লাগানো পিলার, দুই পাশের গ্রিলওয়ালা বিল্ডিং, বাংলা সাইনবোর্ডের দোকান, ৩D রঙিন রিকশা, সিএনজি, লোকাল বাস (তুরাগ, রাইদা, বলাকা), লেগুনা, উল্টো বাইক, লাল কাপড় বাঁধা খোলা ম্যানহোল ও কাদা-পানি ছিটা।
-- **হাত দেখানো সুপারপাওয়ার (`Space` / `E`):** 3D হাত তোলার অ্যানিমেশন — আশপাশের রিকশা, সিএনজি ও প্রাইভেট কার ব্রেক লাইট জ্বালিয়ে জ্যামে দাঁড়িয়ে যায়।
-- **লাইভ আবহাওয়া ও ক্যারেক্টার:** দিন, বিকাল ও বৃষ্টি মোড এবং ৩টি ক্যারেক্টার (স্টুডেন্ট, অফিস ভাই, ঢাকাইয়া মামা)।
-- **ইন্টারঅ্যাক্টিভ HUD:** বাংলা স্কোর, লাইভ গোল মিনিম্যাপ রাডার, পাওয়ার চার্জ বার এবং টিভি স্টাইল `সর্বশেষ` ব্রেকিং নিউজ টিকার।
-- **Procedural Web Audio ইঞ্জিন:** কোনো MP3 ছাড়াই কোডে তৈরি বাসের হাইড্রোলিক হর্ন, রিকশার বেল, ব্রেক, কাদা ছিটা ও ক্র্যাশ সাউন্ড।
-- **লাইভ গ্লোবাল ও ৬৪-জেলা লিডারবোর্ড:** প্রতি প্লেয়ারের সেরা স্কোর, ৬৪ জেলার র‍্যাংকিং, শীর্ষ খুনি গাড়ির পরিসংখ্যান ও অ্যান্টি-স্প্যাম রেট লিমিটিং।
-- **"দৈনিক ব্রেক লাগা" গেম-ওভার ও PNG কার্ড:** স্যাটায়ার পত্রিকা ফ্রন্ট-পেজ, ১ ক্লিকে PNG ডেথ কার্ড ডাউনলোড ও বন্ধুদের চ্যালেঞ্জ শেয়ার।
+- **3D Dhaka Street World (Three.js / WebGL):** Features the MRT-6 Metro Rail viaduct with poster-covered pillars, grilled Dhaka apartment buildings, Bangla shop signboards, colorful 3D rickshaws, green CNGs, named local buses (Turag, Raida, Balaka, Victor Classic), Legunas, wrong-way bikes, red-cloth-marked open manholes, and mud puddles.
+- **Hand-Raise Superpower (`Space` / `E`):** Triggers a 3D raised-hand animation that forces approaching rickshaws, CNGs, and private cars to hit their brakes (creating realistic traffic queues) for bonus points — while buses, Legunas, and wrong-way bikes honk and speed right through.
+- **Dynamic Weather & Characters:** Switch live between **Day**, **Evening**, and **Rain** atmospheres and choose from 3 playable characters (**Student**, **Office Bhai**, and **Dhakaiya Mama**).
+- **Interactive Arcade HUD:** Displays Bangla-numeral live scores, a circular traffic minimap radar, a power charge bar, and a Bangla TV-style scrolling breaking news ticker.
+- **Procedural Web Audio Engine:** Generates hydraulic bus horns, rickshaw bells, footsteps, mud splashes, milestones, and crash SFX purely via Web Audio API with zero external MP3 assets.
+- **Global & 64-District Live Leaderboard:** Tracks each player's highest score (deduplicated per player), ranks all 64 districts of Bangladesh, records deadliest vehicles, and enforces API rate limiting.
+- **Satirical Newspaper Game Over & PNG Card:** Prints your run as breaking news on the front page of *Dainik Break Laga* with 1-click PNG card download and challenge sharing.
 
-## কীভাবে খেলবেন?
+## How to Play
 
-### 💻 পিসিতে খেলার নিয়ম (PC)
-- **সামনে আগানো / রাস্তা পার হওয়া:** `W` অথবা `↑` (Up Arrow)
-- **পেছনে ফেরা:** `S` অথবা `↓` (Down Arrow)
-- **বামে / ডানে সরা:** `A` / `D` অথবা `←` / `→` (Left / Right Arrow)
-- **হাত দেখানো (ব্রেক পাওয়ার):** `Space` অথবা `E`
+### 💻 PC Controls
+- **Move Forward / Cross Lane:** `W` or `↑` (Up Arrow)
+- **Move Backward:** `S` or `↓` (Down Arrow)
+- **Move Left / Right:** `A` / `D` or `←` / `→` (Left / Right Arrow)
+- **Raise Hand (Brake Power):** `Space` or `E`
 
-### 📱 মোবাইলে খেলার নিয়ম (Mobile)
-- **১ কদম সামনে আগানো:** রাস্তার যেকোনো ফাঁকা জায়গায় হালকা **ট্যাপ (Tap)** করুন অথবা **উপরে সোয়াইপ (Swipe Up)** করুন।
-- **ডানে, বামে বা পেছনে যাওয়া:** যেদিকে যেতে চান সেদিকে **সোয়াইপ (Swipe)** করুন।
-- **অন-স্ক্রিন বাটন (D-Pad):** সোয়াইপের বদলে স্ক্রিনের নিচে বাম কোণায় থাকা **৪-মুখী অ্যারো বাটন (D-Pad)** চেপেও হাঁটতে পারবেন।
-- **হাত দেখানো (ব্রেক পাওয়ার):** স্ক্রিনের নিচে ডান কোণায় থাকা হলুদ **"হাত দেখাও!"** বাটনে ট্যাপ করুন (চার্জ কমপক্ষে ৩৫% থাকতে হবে)।
+### 📱 Mobile Controls
+- **Step Forward:** Tap anywhere on the screen or **Swipe Up**.
+- **Move Left / Right / Back:** **Swipe** in the desired direction.
+- **On-Screen D-Pad:** Use the 4-way directional pad in the bottom-left corner as an alternative to swiping.
+- **Raise Hand (Brake Power):** Tap the yellow **"হাত দেখাও!"** button in the bottom-right corner (requires at least 35% charge).
 
-> **টিপস:** হাত দেখালে শুধু রিকশা, সিএনজি ও প্রাইভেট কার থামবে (+৫ বোনাস)। লোকাল বাস, লেগুনা, উল্টো বাইক ও লাল কাপড় বাঁধা খোলা ম্যানহোল থেকে সবসময় নিজে সরে বাঁচতে হবে। গাড়ির একদম কাছ দিয়ে বেঁচে গেলে **+১৫ নিয়ার-মিস বোনাস** পাবেন!
+> **Pro Tip:** Raising your hand only stops rickshaws, CNGs, and private cars (+5 bonus). Always dodge local buses, Legunas, wrong-way bikes, and red-cloth-marked open manholes manually. Narrowly escaping a speeding vehicle awards a **+15 Near-Miss Bonus**!
 
-## টেক স্ট্যাক
+## Tech Stack
 
-- **Frontend:** React, Vite, Three.js (WebGL 3D), Tailwind CSS v4, Lucide React, HTML5 Canvas (Procedural 3D Textures & PNG Card), Web Audio API
+- **Frontend:** React, Vite, Three.js (WebGL 3D), Tailwind CSS v4, Lucide React, HTML5 Canvas (Procedural 3D Textures & PNG Card Generator), Web Audio API
 - **Backend:** Node.js, Express.js, MongoDB (Mongoose), CORS, dotenv

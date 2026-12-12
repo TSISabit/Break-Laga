@@ -1,16 +1,14 @@
-# React + Vite
+# ব্রেক লাগা! (Break Laga!) 🚦
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+ঢাকার রাস্তা পার হওয়ার ফাস্ট-পেসড 2D ব্রাউজার আর্কেড গেম — যেখানে হাত দেখালে রিকশা-সিএনজি-কার থামে, কিন্তু লোকাল বাস, লেগুনা, উল্টো বাইক আর খোলা ম্যানহোল কোনো পাত্তাই দেয় না!
 
-Currently, two official plugins are available:
+## মূল ফিচার
+- **60 FPS HTML5 Canvas ইঞ্জিন:** ঢাকার রঙিন রিকশা, সিএনজি, বাংলা নাম-লেখা লোকাল বাস, হেল্পার-ঝোলানো লেগুনা, উল্টো বাইক, কাদা-পানি ছিটা ও খোলা ম্যানহোল।
+- **হাত দেখানো সুপারপাওয়ার (`Space` / `E`):** আশপাশের রিকশা, সিএনজি ও প্রাইভেট কার ব্রেক কষে দাঁড়ায়।
+- **Procedural Web Audio ইঞ্জিন:** কোনো MP3 ছাড়াই বাসের হাইড্রোলিক হর্ন, রিকশার বেল, ব্রেক ও কাদা ছিটার সাউন্ড।
+- **লাইভ গ্লোবাল ও ৬৪-জেলা লিডারবোর্ড:** MongoDB + Express API।
+- **ভাইরাল PNG ডেথ সার্টিফিকেট:** ১ ক্লিকে ডাউনলোড ও বন্ধুদের চ্যালেঞ্জ শেয়ার।
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## টেক স্ট্যাক
+- **Frontend:** React, Vite, Tailwind CSS v4, HTML5 Canvas, Web Audio API
+- **Backend:** Node.js, Express.js, MongoDB (Mongoose)

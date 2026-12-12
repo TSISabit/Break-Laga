@@ -3,7 +3,6 @@ import GameCanvas from './components/GameCanvas';
 import GameHUD from './components/GameHUD';
 import GameOverModal from './components/GameOverModal';
 import LeaderboardModal from './components/LeaderboardModal';
-import LiveStatsTicker from './components/LiveStatsTicker';
 import MobileControls from './components/MobileControls';
 import StartScreen from './components/StartScreen';
 import { fetchStats, submitScore } from './services/api';
@@ -20,13 +19,21 @@ const INITIAL_HUD = {
   mudActive: false,
 };
 
+const THEME_ORDER = ['day', 'evening', 'rain'];
+
 export default function App() {
-  const [screen, setScreen] = useState('start'); // 'start' | 'playing'
+  const [screen, setScreen] = useState('start');
   const [playerName, setPlayerName] = useState(
     () => localStorage.getItem('bl_playerName') || ''
   );
   const [district, setDistrict] = useState(
     () => localStorage.getItem('bl_district') || 'ঢাকা'
+  );
+  const [character, setCharacter] = useState(
+    () => localStorage.getItem('bl_character') || 'student'
+  );
+  const [theme, setTheme] = useState(
+    () => localStorage.getItem('bl_theme') || 'day'
   );
   const [bestScore, setBestScore] = useState(
     () => Number(localStorage.getItem('bl_bestScore')) || 0
@@ -39,9 +46,7 @@ export default function App() {
   const [isNewBest, setIsNewBest] = useState(false);
   const [savingScore, setSavingScore] = useState(false);
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
-
   const [stats, setStats] = useState(null);
-  const [statsLoading, setStatsLoading] = useState(true);
 
   const canvasRef = useRef(null);
   const metaRef = useRef({ playerName, district, bestScore });
@@ -50,14 +55,20 @@ export default function App() {
     metaRef.current = { playerName, district, bestScore };
   }, [playerName, district, bestScore]);
 
+  useEffect(() => {
+    localStorage.setItem('bl_character', character);
+  }, [character]);
+
+  useEffect(() => {
+    localStorage.setItem('bl_theme', theme);
+  }, [theme]);
+
   const loadLiveStats = useCallback(async () => {
     try {
       const res = await fetchStats();
       setStats(res);
     } catch {
-      // ব্যাকএন্ড অফলাইন থাকলেও গেম স্মুথলি চলবে
-    } finally {
-      setStatsLoading(false);
+      // অফলাইন হলেও গেম চলবে
     }
   }, []);
 
@@ -69,6 +80,13 @@ export default function App() {
     const next = !muted;
     setMuted(next);
     soundEngine.setMuted(next);
+  };
+
+  const handleCycleTheme = () => {
+    soundEngine.init();
+    soundEngine.playStep();
+    const nextIdx = (THEME_ORDER.indexOf(theme) + 1) % THEME_ORDER.length;
+    setTheme(THEME_ORDER[nextIdx]);
   };
 
   const handleStartGame = () => {
@@ -141,11 +159,12 @@ export default function App() {
 
   return (
     <div className="relative w-screen h-screen overflow-hidden bg-[#25292e]">
-      {/* সবসময় ফুল-স্ক্রিন লাইভ ঢাকার রাস্তা! */}
       <GameCanvas
         ref={canvasRef}
         demoMode={screen === 'start'}
         isActive={screen === 'playing' && !gameOverInfo && !leaderboardOpen}
+        theme={theme}
+        character={character}
         onHudUpdate={handleHudUpdate}
         onGameOver={handleGameOver}
       />
@@ -156,19 +175,24 @@ export default function App() {
           setPlayerName={setPlayerName}
           district={district}
           setDistrict={setDistrict}
-          bestScore={bestScore}
+          character={character}
+          setCharacter={setCharacter}
+          theme={theme}
+          setTheme={setTheme}
+          muted={muted}
+          onToggleMute={handleToggleMute}
+          stats={stats}
           onStartGame={handleStartGame}
           onOpenLeaderboard={() => setLeaderboardOpen(true)}
-          statsSlot={<LiveStatsTicker stats={stats} loading={statsLoading} />}
         />
       ) : (
         <>
           <GameHUD
             hud={hud}
-            playerName={playerName || 'অজানা পথচারী'}
-            district={district}
             bestScore={bestScore}
             muted={muted}
+            theme={theme}
+            onCycleTheme={handleCycleTheme}
             onToggleMute={handleToggleMute}
             onOpenLeaderboard={() => setLeaderboardOpen(true)}
             onGoHome={handleGoHome}

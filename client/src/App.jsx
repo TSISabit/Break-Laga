@@ -77,7 +77,6 @@ export default function App() {
     localStorage.setItem('bl_playerName', cleanName);
     localStorage.setItem('bl_district', district);
 
-    // ইউজার ক্লিকে AudioContext আনলক করা
     soundEngine.init();
     setGameOverInfo(null);
     setLastRank(null);
@@ -141,58 +140,47 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen dhaka-day-bg flex flex-col justify-between">
-      <main className="flex-1 flex flex-col items-center justify-center py-3 px-2">
-        {screen === 'start' ? (
-          <StartScreen
-            playerName={playerName}
-            setPlayerName={setPlayerName}
+    <div className="relative w-screen h-screen overflow-hidden bg-[#25292e]">
+      {/* সবসময় ফুল-স্ক্রিন লাইভ ঢাকার রাস্তা! */}
+      <GameCanvas
+        ref={canvasRef}
+        demoMode={screen === 'start'}
+        isActive={screen === 'playing' && !gameOverInfo && !leaderboardOpen}
+        onHudUpdate={handleHudUpdate}
+        onGameOver={handleGameOver}
+      />
+
+      {screen === 'start' ? (
+        <StartScreen
+          playerName={playerName}
+          setPlayerName={setPlayerName}
+          district={district}
+          setDistrict={setDistrict}
+          bestScore={bestScore}
+          onStartGame={handleStartGame}
+          onOpenLeaderboard={() => setLeaderboardOpen(true)}
+          statsSlot={<LiveStatsTicker stats={stats} loading={statsLoading} />}
+        />
+      ) : (
+        <>
+          <GameHUD
+            hud={hud}
+            playerName={playerName || 'অজানা পথচারী'}
             district={district}
-            setDistrict={setDistrict}
             bestScore={bestScore}
-            onStartGame={handleStartGame}
+            muted={muted}
+            onToggleMute={handleToggleMute}
             onOpenLeaderboard={() => setLeaderboardOpen(true)}
-            statsSlot={<LiveStatsTicker stats={stats} loading={statsLoading} />}
+            onGoHome={handleGoHome}
           />
-        ) : (
-          <div className="w-full max-w-[500px] mx-auto">
-            <GameHUD
-              hud={hud}
-              playerName={playerName || 'অজানা পথচারী'}
-              district={district}
-              bestScore={bestScore}
-              muted={muted}
-              onToggleMute={handleToggleMute}
-              onOpenLeaderboard={() => setLeaderboardOpen(true)}
-              onGoHome={handleGoHome}
-            />
 
-            <GameCanvas
-              ref={canvasRef}
-              isActive={!gameOverInfo && !leaderboardOpen}
-              onHudUpdate={handleHudUpdate}
-              onGameOver={handleGameOver}
-            />
-
-            <MobileControls
-              hud={hud}
-              onMove={(dx, dy) => canvasRef.current?.move(dx, dy)}
-              onHandRaise={() => canvasRef.current?.raiseHand()}
-            />
-
-            {/* আপডেট #1: লাইট ব্যাকগ্রাউন্ডের জন্য ডার্ক টেক্সট */}
-            <p className="text-center text-xs text-slate-600 mt-2.5 hidden sm:block">
-              কিবোর্ড: <strong className="text-slate-900">Arrow / WASD</strong> দিয়ে হাঁটো •{' '}
-              <strong className="text-slate-900">Space / E</strong> দিয়ে হাত দেখাও!
-            </p>
-          </div>
-        )}
-      </main>
-
-      {/* আপডেট #2: লাইট ফুটার বর্ডার ও টেক্সট */}
-      <footer className="py-2.5 text-center text-xs text-slate-500 border-t border-slate-200/80">
-        ব্রেক লাগা! 🚦 — ঢাকার রাস্তার ভালোবাসা ও আতঙ্ক থেকে তৈরি
-      </footer>
+          <MobileControls
+            hud={hud}
+            onMove={(dx, dy) => canvasRef.current?.move(dx, dy)}
+            onHandRaise={() => canvasRef.current?.raiseHand()}
+          />
+        </>
+      )}
 
       <GameOverModal
         gameOverInfo={gameOverInfo}

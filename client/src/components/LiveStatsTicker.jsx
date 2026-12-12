@@ -3,8 +3,8 @@ import { Activity, Skull, Trophy } from 'lucide-react';
 export default function LiveStatsTicker({ stats, loading }) {
   if (loading) {
     return (
-      <div className="rounded-2xl bg-slate-100 border border-slate-200 p-3 text-center text-xs text-slate-500 animate-pulse">
-        লাইভ ঢাকার রাস্তা রিপোর্ট লোড হচ্ছে...
+      <div className="rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-center text-[11px] text-slate-300 animate-pulse">
+        লাইভ ঢাকার রাস্তার খবর লোড হচ্ছে...
       </div>
     );
   }
@@ -14,39 +14,27 @@ export default function LiveStatsTicker({ stats, loading }) {
   const topKiller = stats.topKillers?.[0];
 
   return (
-    <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-2">
-      <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="flex items-center gap-1.5 font-bold text-slate-800">
-          <Activity className="w-4 h-4 text-emerald-600" />
-          লাইভ রাস্তার রিপোর্ট
+    <div className="rounded-xl bg-white/8 border border-white/15 px-3 py-2 space-y-1.5 text-[11px]">
+      <div className="flex items-center justify-between">
+        <span className="flex items-center gap-1.5 font-bold text-emerald-300">
+          <Activity className="w-3.5 h-3.5" />
+          লাইভ ঢাকা রিপোর্ট
         </span>
-        <span className="px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-800 font-bold">
-          মোট খেলা: {stats.totalRuns || 0} বার
-        </span>
+        <span className="text-slate-300 font-semibold">মোট খেলা: {stats.totalRuns || 0} বার</span>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-        <div className="bg-white border border-slate-200 rounded-xl px-3 py-2 flex items-center gap-2">
-          <Skull className="w-4 h-4 text-rose-600 shrink-0" />
-          <div className="truncate text-slate-600">
-            শীর্ষ খুনি:{' '}
-            <strong className="text-slate-900">
-              {topKiller ? `${topKiller.vehicle} (${topKiller.count})` : 'এখনো কেউ নেই'}
-            </strong>
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-200 rounded-xl px-3 py-2 flex items-center gap-2">
-          <Trophy className="w-4 h-4 text-amber-600 shrink-0" />
-          <div className="truncate text-slate-600">
-            সেরা স্কোর:{' '}
-            <strong className="text-slate-900">
-              {stats.highestRun
-                ? `${stats.highestRun.playerName} (${stats.highestRun.score})`
-                : 'প্রথম রেকর্ড গড়ো!'}
-            </strong>
-          </div>
-        </div>
+      <div className="flex items-center justify-between gap-2 text-slate-200">
+        <span className="flex items-center gap-1 truncate">
+          <Skull className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+          শীর্ষ খুনি: <strong className="text-white">{topKiller ? topKiller.vehicle : 'কেউ না'}</strong>
+        </span>
+        <span className="flex items-center gap-1 truncate">
+          <Trophy className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+          সেরা:{' '}
+          <strong className="text-amber-300">
+            {stats.highestRun ? `${stats.highestRun.playerName} (${stats.highestRun.score})` : '—'}
+          </strong>
+        </span>
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
-import { CANVAS_HEIGHT, CANVAS_WIDTH } from '../engine/laneGenerator';
+import { PLAYABLE_WIDTH } from '../engine/laneGenerator';
 import {
   HAND_RAISE_COOLDOWN,
   HAND_RAISE_DURATION,
@@ -12,16 +12,17 @@ import { drawDhakaStreet } from '../engine/streetRenderer';
 import { drawPlayerAndEffects } from '../engine/playerRenderer';
 
 const GameCanvas = forwardRef(function GameCanvas(
-  { isActive, onHudUpdate, onGameOver },
+  { demoMode = false, isActive = false, onHudUpdate, onGameOver },
   ref
 ) {
   const canvasRef = useRef(null);
-  const stateRef = useRef(createInitialGameState());
+  const stateRef = useRef(createInitialGameState(demoMode));
   const gameOverFiredRef = useRef(false);
   const lastHudSyncRef = useRef(0);
   const touchStartRef = useRef(null);
 
   const syncHudNow = () => {
+    if (stateRef.current.demoMode) return;
     const s = stateRef.current;
     onHudUpdate?.({
       score: s.score,
@@ -38,36 +39,39 @@ const GameCanvas = forwardRef(function GameCanvas(
     });
   };
 
+  // demoMode বদলালে গেম স্টেট রিসেট করা
+  useEffect(() => {
+    stateRef.current = createInitialGameState(demoMode);
+    gameOverFiredRef.current = false;
+    syncHudNow();
+  }, [demoMode]);
+
   useImperativeHandle(ref, () => ({
     move(dCol, dRow) {
-      if (!isActive) return;
+      if (!isActive || stateRef.current.demoMode) return;
       tryMovePlayer(stateRef.current, dCol, dRow);
       syncHudNow();
     },
     raiseHand() {
-      if (!isActive) return;
+      if (!isActive || stateRef.current.demoMode) return;
       triggerHandRaise(stateRef.current);
       syncHudNow();
     },
     restart() {
-      stateRef.current = createInitialGameState();
+      stateRef.current = createInitialGameState(false);
       gameOverFiredRef.current = false;
       syncHudNow();
     },
   }));
 
-  // কিবোর্ড কন্ট্রোল (Arrow / WASD + Space/E দিয়ে হাত দেখানো)
+  // কিবোর্ড কন্ট্রোল
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (!isActive) return;
-
+      if (!isActive || stateRef.current.demoMode) return;
       const key = e.key;
-      if (
-        ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Spacebar'].includes(key)
-      ) {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Spacebar'].includes(key)) {
         e.preventDefault();
       }
-
       if (e.repeat) return;
 
       const state = stateRef.current;
@@ -91,15 +95,29 @@ const GameCanvas = forwardRef(function GameCanvas(
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isActive]);
 
-  // মেইন 60 FPS গেম লুপ
+  // ফুল-ভিউপোর্ট রেসপন্সিভ রেন্ডার লুপ
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
 
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const handleResize = () => {
+      viewW = window.innerWidth;
+      viewH = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(viewW * dpr);
+      canvas.height = Math.floor(viewH * dpr);
+    };
+
+    handleResize();
+    window.addEventListener('resize', handleResize);
+
     let animationId;
     let lastTime = performance.now();
-    syncHudNow();
 
     const renderLoop = (now) => {
       const dt = now - lastTime;
@@ -108,8 +126,7 @@ const GameCanvas = forwardRef(function GameCanvas(
       const state = stateRef.current;
       updateGameState(state, dt);
 
-      // গেম ওভার হলে ৪২০ms পর মডাল ট্রিগার (যাতে ধাক্কা খাওয়ার অ্যানিমেশন দেখা যায়)
-      if (state.status === 'gameover' && !gameOverFiredRef.current) {
+      if (!state.demoMode && state.status === 'gameover' && !gameOverFiredRef.current) {
         gameOverFiredRef.current = true;
         const info = { ...state.gameOverInfo };
         setTimeout(() => {
@@ -117,20 +134,25 @@ const GameCanvas = forwardRef(function GameCanvas(
         }, 420);
       }
 
-      // ক্যানভাস আঁকা + স্ক্রিন শেক
+      // মোবাইলে স্ক্রিন ৬৪০px-এর কম হলে পুরো প্লেয়েবল রাস্তা অটো-ফিট হবে
+      const zoomScale = viewW < PLAYABLE_WIDTH ? viewW / PLAYABLE_WIDTH : 1;
+      const logicalW = viewW / zoomScale;
+      const logicalH = viewH / zoomScale;
+
       ctx.save();
+      ctx.setTransform(dpr * zoomScale, 0, 0, dpr * zoomScale, 0, 0);
+
       if (state.screenShake > 0.2) {
         const sx = (Math.random() - 0.5) * state.screenShake;
         const sy = (Math.random() - 0.5) * state.screenShake;
         ctx.translate(sx, sy);
       }
 
-      drawDhakaStreet(ctx, state, now);
-      drawPlayerAndEffects(ctx, state, now);
+      drawDhakaStreet(ctx, state, now, logicalW, logicalH);
+      drawPlayerAndEffects(ctx, state, now, logicalW, logicalH);
       ctx.restore();
 
-      // প্রতি ৯০ms পরপর HUD স্টেট আপডেট
-      if (now - lastHudSyncRef.current > 90) {
+      if (!state.demoMode && now - lastHudSyncRef.current > 90) {
         lastHudSyncRef.current = now;
         syncHudNow();
       }
@@ -139,18 +161,22 @@ const GameCanvas = forwardRef(function GameCanvas(
     };
 
     animationId = requestAnimationFrame(renderLoop);
-    return () => cancelAnimationFrame(animationId);
+    return () => {
+      cancelAnimationFrame(animationId);
+      window.removeEventListener('resize', handleResize);
+    };
   }, [onGameOver]);
 
-  // মোবাইল সোয়াইপ ও ট্যাপ কন্ট্রোল (ট্যাপ করলে সামনে যাবে)
   const handleTouchStart = (e) => {
-    if (!isActive || e.touches.length === 0) return;
+    if (!isActive || stateRef.current.demoMode || e.touches.length === 0) return;
     const t = e.touches[0];
     touchStartRef.current = { x: t.clientX, y: t.clientY };
   };
 
   const handleTouchEnd = (e) => {
-    if (!isActive || !touchStartRef.current || e.changedTouches.length === 0) return;
+    if (!isActive || stateRef.current.demoMode || !touchStartRef.current || e.changedTouches.length === 0) {
+      return;
+    }
     const t = e.changedTouches[0];
     const dx = t.clientX - touchStartRef.current.x;
     const dy = t.clientY - touchStartRef.current.y;
@@ -160,7 +186,6 @@ const GameCanvas = forwardRef(function GameCanvas(
     const absY = Math.abs(dy);
 
     if (Math.max(absX, absY) < 22) {
-      // হালকা ট্যাপ = ১ কদম সামনে
       tryMovePlayer(stateRef.current, 0, 1);
     } else if (absX > absY) {
       tryMovePlayer(stateRef.current, dx > 0 ? 1 : -1, 0);
@@ -171,16 +196,12 @@ const GameCanvas = forwardRef(function GameCanvas(
   };
 
   return (
-    <div className="relative w-full max-w-[480px] mx-auto rounded-2xl overflow-hidden border-4 border-slate-900 arcade-card bg-[#1f2328]">
-      <canvas
-        ref={canvasRef}
-        width={CANVAS_WIDTH}
-        height={CANVAS_HEIGHT}
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
-        className="block w-full h-auto touch-none cursor-pointer"
-      />
-    </div>
+    <canvas
+      ref={canvasRef}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      className="fixed inset-0 w-screen h-screen block touch-none z-0"
+    />
   );
 });
 

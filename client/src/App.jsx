@@ -11,12 +11,15 @@ import { soundEngine } from './utils/soundEngine';
 const INITIAL_HUD = {
   score: 0,
   lanesCrossed: 0,
-  handRaisesUsed: 0,
+  speedKmh: 0,
+  charge: 100,
   handActive: false,
   canRaiseHand: true,
-  handActiveRatio: 0,
-  cooldownRatio: 1,
   mudActive: false,
+  landmark: 'মিরপুর ১০ গোলচত্বর',
+  toastText: '',
+  paused: false,
+  nearbyEntities: [],
 };
 
 const THEME_ORDER = ['day', 'evening', 'rain'];
@@ -30,7 +33,7 @@ export default function App() {
     () => localStorage.getItem('bl_district') || 'ঢাকা'
   );
   const [character, setCharacter] = useState(
-    () => localStorage.getItem('bl_character') || 'student'
+    () => localStorage.getItem('bl_avatar3d') || 'rickshaw'
   );
   const [theme, setTheme] = useState(
     () => localStorage.getItem('bl_theme') || 'day'
@@ -56,7 +59,7 @@ export default function App() {
   }, [playerName, district, bestScore]);
 
   useEffect(() => {
-    localStorage.setItem('bl_character', character);
+    localStorage.setItem('bl_avatar3d', character);
   }, [character]);
 
   useEffect(() => {
@@ -68,7 +71,7 @@ export default function App() {
       const res = await fetchStats();
       setStats(res);
     } catch {
-      // অফলাইন হলেও গেম চলবে
+      // ব্যাকএন্ড অফলাইন থাকলেও গেম চলবে
     }
   }, []);
 
@@ -87,6 +90,10 @@ export default function App() {
     soundEngine.playStep();
     const nextIdx = (THEME_ORDER.indexOf(theme) + 1) % THEME_ORDER.length;
     setTheme(THEME_ORDER[nextIdx]);
+  };
+
+  const handleTogglePause = () => {
+    canvasRef.current?.togglePause(!hud.paused);
   };
 
   const handleStartGame = () => {
@@ -158,7 +165,7 @@ export default function App() {
   };
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-[#25292e]">
+    <div className="relative w-screen h-screen overflow-hidden bg-sky-900">
       <GameCanvas
         ref={canvasRef}
         demoMode={screen === 'start'}
@@ -192,15 +199,17 @@ export default function App() {
             bestScore={bestScore}
             muted={muted}
             theme={theme}
+            stats={stats}
             onCycleTheme={handleCycleTheme}
             onToggleMute={handleToggleMute}
+            onTogglePause={handleTogglePause}
             onOpenLeaderboard={() => setLeaderboardOpen(true)}
             onGoHome={handleGoHome}
           />
 
           <MobileControls
             hud={hud}
-            onMove={(dx, dy) => canvasRef.current?.move(dx, dy)}
+            onSteer={(dir) => canvasRef.current?.setSteer(dir)}
             onHandRaise={() => canvasRef.current?.raiseHand()}
           />
         </>

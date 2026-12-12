@@ -6,6 +6,7 @@
     touch-action: manipulation;
     user-select: none;
     -webkit-user-select: none;
+    overflow: hidden;
   }
 }
 
@@ -13,25 +14,6 @@
   font-family: 'Galada', cursive;
 }
 
-/* দিনের আলোর পরিষ্কার কাগজ/রাস্তা ব্যাকগ্রাউন্ড */
-.dhaka-day-bg {
-  background-color: #f4f1ea;
-  background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 0);
-  background-size: 22px 22px;
-}
-
-/* পরিষ্কার ঢাকাইয়া রোড-কার্ব অ্যাকসেন্ট (অল্প ও মার্জিত) */
-.dhaka-curb-stripe {
-  background: repeating-linear-gradient(
-    -45deg,
-    #f59e0b,
-    #f59e0b 12px,
-    #1e293b 12px,
-    #1e293b 24px
-  );
-}
-
-/* ক্রিস্প ইন্ডি আর্কেড কার্ড শ্যাডো (কোনো নিয়ন গ্লো নেই) */
 .arcade-card {
   box-shadow: 0 6px 0 #0f172a;
 }
@@ -43,4 +25,17 @@
 .arcade-btn:active {
   transform: translateY(2px);
   box-shadow: 0 2px 0 #0f172a;
+}
+
+@keyframes newsTicker {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-ticker {
+  animation: newsTicker 26s linear infinite;
 }

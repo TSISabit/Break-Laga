@@ -6,34 +6,37 @@ import {
 } from '../data/dhakaData';
 import { soundEngine } from '../utils/soundEngine';
 import {
-  CANVAS_WIDTH,
-  COLS,
+  PLAYABLE_COLS,
   TILE_SIZE,
+  TRAFFIC_MAX_X,
+  TRAFFIC_MIN_X,
   createInitialLanes,
   createLane,
 } from './laneGenerator';
 
-export const HAND_RAISE_DURATION = 1650; // ১.৬৫ সেকেন্ড হাত তুলে রাখবে
-export const HAND_RAISE_COOLDOWN = 4200; // ৪.২ সেকেন্ড পর আবার হাত দেখানো যাবে
-export const MUD_SPLATTER_DURATION = 2600; // ২.৬ সেকেন্ড স্ক্রিনে কাদা লেগে থাকবে
+export const HAND_RAISE_DURATION = 1700;
+export const HAND_RAISE_COOLDOWN = 4000;
+export const MUD_SPLATTER_DURATION = 2600;
 
-export function createInitialGameState() {
+export function createInitialGameState(demoMode = false) {
   const lanes = createInitialLanes();
+  const startCol = Math.floor(PLAYABLE_COLS / 2);
 
   return {
+    demoMode,
     status: 'playing', // 'playing' | 'gameover'
     lanes,
     player: {
-      col: Math.floor(COLS / 2),
+      col: startCol,
       row: 0,
-      visualX: Math.floor(COLS / 2) * TILE_SIZE + TILE_SIZE / 2,
+      visualCol: startCol,
       visualRow: 0,
       hopTimer: 0,
       facing: 'up',
       alive: true,
-      deathType: null, // 'vehicle' | 'manhole'
+      deathType: null,
     },
-    cameraRow: 0,
+    cameraRow: demoMode ? 2 : 0,
     maxRowReached: 0,
     bonusPoints: 0,
     score: 0,
@@ -45,47 +48,68 @@ export function createInitialGameState() {
     mudBlobs: [],
     screenShake: 0,
     floatingTexts: [],
-    landmarkBanner: {
-      text: 'মিরপুর রোড — রাস্তা পার হও!',
-      timer: 2200,
-    },
+    landmarkBanner: demoMode
+      ? null
+      : {
+          text: '📍 মিরপুর রোড — হাত দেখাও, রাস্তা পার হও!',
+          timer: 2300,
+        },
     gameOverInfo: null,
   };
 }
 
-function addFloatingText(state, text, x, row, color = '#facc15') {
+function addFloatingText(state, text, col, row, color = '#facc15') {
   state.floatingTexts.push({
     id: Math.random().toString(36).slice(2),
     text,
-    x,
+    col,
     row,
     offsetY: 0,
     color,
-    life: 1350,
-    maxLife: 1350,
+    life: 1400,
+    maxLife: 1400,
   });
 }
 
 function generateMudBlobs() {
+  // নরমালাইজড (0..1) কোঅর্ডিনেট, যাতে যেকোনো স্ক্রিন সাইজে ঠিকমতো ছিটকে পড়ে
   const blobs = [];
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 16; i++) {
     blobs.push({
-      x: 40 + Math.random() * (CANVAS_WIDTH - 80),
-      y: 70 + Math.random() * 520,
-      radius: 18 + Math.random() * 34,
-      opacity: 0.72 + Math.random() * 0.23,
+      nx: 0.08 + Math.random() * 0.84,
+      ny: 0.1 + Math.random() * 0.8,
+      radius: 22 + Math.random() * 44,
+      opacity: 0.72 + Math.random() * 0.24,
     });
   }
   return blobs;
 }
 
+function ensureLanesAround(state, centerRow) {
+  let highestRow = -Infinity;
+  for (const k of state.lanes.keys()) {
+    if (k > highestRow) highestRow = k;
+  }
+
+  for (let r = highestRow + 1; r <= Math.ceil(centerRow) + 26; r++) {
+    state.lanes.set(r, createLane(r));
+  }
+
+  const pruneBelow = Math.floor(centerRow) - 9;
+  for (const key of state.lanes.keys()) {
+    if (key < pruneBelow) {
+      state.lanes.delete(key);
+    }
+  }
+}
+
 function triggerDeath(state, killerLabel, killerCategory, deathType = 'vehicle') {
-  if (state.status === 'gameover') return;
+  if (state.status === 'gameover' || state.demoMode) return;
 
   state.status = 'gameover';
   state.player.alive = false;
   state.player.deathType = deathType;
-  state.screenShake = 16;
+  state.screenShake = 18;
 
   if (deathType === 'manhole') {
     soundEngine.playManholeFall();
@@ -104,7 +128,7 @@ function triggerDeath(state, killerLabel, killerCategory, deathType = 'vehicle')
 }
 
 export function triggerHandRaise(state) {
-  if (state.status !== 'playing') return false;
+  if (state.demoMode || state.status !== 'playing') return false;
   if (state.handRaiseTimer > 0 || state.handRaiseCooldown > 0) return false;
 
   state.handRaiseTimer = HAND_RAISE_DURATION;
@@ -115,12 +139,11 @@ export function triggerHandRaise(state) {
   addFloatingText(
     state,
     getRandomItem(HAND_RAISE_SHOUTS),
-    state.player.visualX,
-    state.player.row + 0.6,
+    state.player.visualCol,
+    state.player.row + 0.65,
     '#fde047'
   );
 
-  // আশপাশের যেসব গাড়ি হাত দেখে থামবে, তাদের জন্য বোনাস + বেল/হর্ন ফিডব্যাক
   let stoppedAny = false;
   let ignoredByWildVehicle = false;
 
@@ -129,7 +152,7 @@ export function triggerHandRaise(state) {
     if (!lane || lane.type !== 'road') continue;
 
     for (const v of lane.vehicles) {
-      if (v.x + v.width < -20 || v.x > CANVAS_WIDTH + 20) continue;
+      if (v.x + v.width < -120 || v.x > PLAYABLE_COLS * TILE_SIZE + 120) continue;
       if (v.obeysHand) {
         stoppedAny = true;
         state.vehiclesStoppedCount += 1;
@@ -149,8 +172,8 @@ export function triggerHandRaise(state) {
     addFloatingText(
       state,
       'ব্রেক নাই মামা! 📣',
-      Math.min(Math.max(state.player.visualX, 90), CANVAS_WIDTH - 90),
-      state.player.row + 1.35,
+      state.player.visualCol,
+      state.player.row + 1.45,
       '#fb7185'
     );
   }
@@ -159,22 +182,21 @@ export function triggerHandRaise(state) {
 }
 
 export function tryMovePlayer(state, dCol, dRow) {
-  if (state.status !== 'playing') return false;
+  if (state.demoMode || state.status !== 'playing') return false;
 
   const targetCol = state.player.col + dCol;
   const targetRow = state.player.row + dRow;
 
-  if (targetCol < 0 || targetCol >= COLS) return false;
+  if (targetCol < 0 || targetCol >= PLAYABLE_COLS) return false;
   const minAllowedRow = Math.max(0, state.maxRowReached - 3);
   if (targetRow < minAllowedRow) return false;
 
   const targetLane = state.lanes.get(targetRow);
   if (!targetLane) return false;
 
-  // ফুটপাতের চায়ের দোকান বা গাছের ভেতর দিয়ে যাওয়া যাবে না
   const blockedByProp = targetLane.props.some((p) => p.col === targetCol);
   if (blockedByProp) {
-    state.screenShake = 3;
+    state.screenShake = 3.5;
     return false;
   }
 
@@ -189,23 +211,11 @@ export function tryMovePlayer(state, dCol, dRow) {
 
   soundEngine.playStep();
 
-  // নতুন লেন পার হলে স্কোর ও ল্যান্ডমার্ক আপডেট
   if (targetRow > state.maxRowReached) {
     state.maxRowReached = targetRow;
     state.score = state.maxRowReached * 10 + state.bonusPoints;
 
-    // সামনে নতুন লেন জেনারেট করো
-    const highestRow = Math.max(...state.lanes.keys());
-    for (let r = highestRow + 1; r <= targetRow + 18; r++) {
-      state.lanes.set(r, createLane(r));
-    }
-
-    // পেছনের পুরোনো লেন মেমোরি থেকে পরিষ্কার করো
-    for (const key of state.lanes.keys()) {
-      if (key < state.maxRowReached - 8) {
-        state.lanes.delete(key);
-      }
-    }
+    ensureLanesAround(state, targetRow);
 
     if (targetLane.landmark) {
       soundEngine.playMilestone();
@@ -216,9 +226,8 @@ export function tryMovePlayer(state, dCol, dRow) {
     }
   }
 
-  // খোলা ম্যানহোলে পা দিয়েছে কি না চেক!
   if (targetLane.manholes.includes(targetCol)) {
-    state.player.visualX = targetCol * TILE_SIZE + TILE_SIZE / 2;
+    state.player.visualCol = targetCol;
     state.player.visualRow = targetRow;
     triggerDeath(state, 'খোলা ম্যানহোল', 'manhole', 'manhole');
     return true;
@@ -228,11 +237,9 @@ export function tryMovePlayer(state, dCol, dRow) {
 }
 
 export function updateGameState(state, dtMs) {
-  // dt ক্ল্যাম্প করা হচ্ছে যেন ট্যাব সুইচ করলে গাড়ি টেলিপোর্ট না হয়
   const dt = Math.min(dtMs, 48);
   const dtFactor = dt / 16.67;
 
-  // স্ক্রিন শেক ও টাইমার কমানো
   if (state.screenShake > 0) {
     state.screenShake = Math.max(0, state.screenShake - dt * 0.045);
   }
@@ -249,63 +256,63 @@ export function updateGameState(state, dtMs) {
     state.landmarkBanner.timer = Math.max(0, state.landmarkBanner.timer - dt);
   }
 
-  // ফ্লোটিং টেক্সট অ্যানিমেশন
   state.floatingTexts = state.floatingTexts.filter((ft) => {
     ft.life -= dt;
-    ft.offsetY += dt * 0.035;
+    ft.offsetY += dt * 0.036;
     return ft.life > 0;
   });
 
-  // প্লেয়ার ও ক্যামেরার স্মুথ মুভমেন্ট
-  const targetX = state.player.col * TILE_SIZE + TILE_SIZE / 2;
-  state.player.visualX += (targetX - state.player.visualX) * Math.min(1, 0.34 * dtFactor);
-  state.player.visualRow += (state.player.row - state.player.visualRow) * Math.min(1, 0.34 * dtFactor);
+  if (state.demoMode) {
+    // স্টার্ট স্ক্রিনের পেছনে লাইভ ঢাকার রাস্তা আস্তে আস্তে স্ক্রল হবে!
+    state.cameraRow += 0.011 * dtFactor;
+    ensureLanesAround(state, state.cameraRow);
+  } else {
+    state.player.visualCol +=
+      (state.player.col - state.player.visualCol) * Math.min(1, 0.34 * dtFactor);
+    state.player.visualRow +=
+      (state.player.row - state.player.visualRow) * Math.min(1, 0.34 * dtFactor);
 
-  if (state.player.hopTimer > 0) {
-    state.player.hopTimer = Math.max(0, state.player.hopTimer - dt);
+    if (state.player.hopTimer > 0) {
+      state.player.hopTimer = Math.max(0, state.player.hopTimer - dt);
+    }
+
+    const desiredCameraRow = Math.max(0, state.player.visualRow - 1.4);
+    state.cameraRow += (desiredCameraRow - state.cameraRow) * Math.min(1, 0.14 * dtFactor);
   }
 
-  const desiredCameraRow = Math.max(0, state.player.visualRow - 1.2);
-  state.cameraRow += (desiredCameraRow - state.cameraRow) * Math.min(1, 0.14 * dtFactor);
+  const isHandActive = !state.demoMode && state.handRaiseTimer > 0;
+  const playerRelX = (state.player.visualCol + 0.5) * TILE_SIZE;
 
-  const isHandActive = state.handRaiseTimer > 0;
-
-  // সব গাড়ি আপডেট ও কলিশন চেক
   for (const lane of state.lanes.values()) {
     if (lane.type !== 'road') continue;
 
-    // কাদা-পানির কুলডাউন কমানো
     for (const puddle of lane.puddles) {
       if (puddle.cooldown > 0) puddle.cooldown = Math.max(0, puddle.cooldown - dt);
     }
 
-    const nearPlayer = Math.abs(lane.row - state.player.row) <= 2;
+    const nearPlayer = !state.demoMode && Math.abs(lane.row - state.player.row) <= 2;
 
     for (const v of lane.vehicles) {
-      if (v.honkedRecently > 0) v.honkedRecently = Math.max(0, v.honkedRecently - dt);
-
-      // হাত দেখানোর পাওয়ার: রিকশা/সিএনজি/কার থেমে যাবে, বাস/লেগুনা/উল্টো বাইক পাত্তা দেবে না!
       if (isHandActive && nearPlayer && v.obeysHand) {
         v.isBraking = true;
         v.currentSpeed += (0 - v.currentSpeed) * Math.min(1, 0.28 * dtFactor);
       } else {
         v.isBraking = false;
-        const targetSpeed = !v.obeysHand && isHandActive && nearPlayer ? v.baseSpeed * 1.12 : v.baseSpeed;
+        const targetSpeed =
+          !v.obeysHand && isHandActive && nearPlayer ? v.baseSpeed * 1.14 : v.baseSpeed;
         v.currentSpeed += (targetSpeed - v.currentSpeed) * Math.min(1, 0.14 * dtFactor);
       }
 
       v.x += v.currentSpeed * v.direction * dtFactor;
 
-      // স্ক্রিনের বাইরে গেলে অন্য পাশ থেকে র‍্যাপ-অ্যারাউন্ড
-      if (v.direction === 1 && v.x > CANVAS_WIDTH + 170) {
-        v.x = -v.width - 110;
-      } else if (v.direction === -1 && v.x + v.width < -170) {
-        v.x = CANVAS_WIDTH + 110;
+      if (v.direction === 1 && v.x > TRAFFIC_MAX_X) {
+        v.x = TRAFFIC_MIN_X - v.width;
+      } else if (v.direction === -1 && v.x + v.width < TRAFFIC_MIN_X) {
+        v.x = TRAFFIC_MAX_X;
       }
 
-      if (state.status !== 'playing') continue;
+      if (state.demoMode || state.status !== 'playing') continue;
 
-      // কাদা-পানি ছিটার লজিক: বড় গাড়ি জোরে কাদা-পানির ওপর দিয়ে গেলে প্লেয়ারের স্ক্রিনে কাদা ছিটবে!
       if (
         v.canSplashMud &&
         v.currentSpeed > 2.1 &&
@@ -314,7 +321,7 @@ export function updateGameState(state, dtMs) {
         for (const puddle of lane.puddles) {
           if (puddle.cooldown > 0) continue;
           const overlapsPuddle = v.x < puddle.x + puddle.width && v.x + v.width > puddle.x;
-          const playerNearPuddle = Math.abs(state.player.visualX - (puddle.x + puddle.width / 2)) < 95;
+          const playerNearPuddle = Math.abs(playerRelX - (puddle.x + puddle.width / 2)) < 98;
 
           if (overlapsPuddle && playerNearPuddle) {
             puddle.cooldown = 3200;
@@ -325,18 +332,17 @@ export function updateGameState(state, dtMs) {
             addFloatingText(
               state,
               getRandomItem(MUD_SPLASH_SHOUTS),
-              Math.min(Math.max(state.player.visualX, 110), CANVAS_WIDTH - 110),
-              state.player.row + 0.9,
-              '#d97706'
+              state.player.visualCol,
+              state.player.row + 0.95,
+              '#fbbf24'
             );
           }
         }
       }
 
-      // কলিশন চেক (একটু ফেয়ার হিটবক্স দিয়ে)
       if (Math.abs(lane.row - state.player.visualRow) < 0.42) {
-        const playerLeft = state.player.visualX - 13;
-        const playerRight = state.player.visualX + 13;
+        const playerLeft = playerRelX - 14;
+        const playerRight = playerRelX + 14;
         const vehicleLeft = v.x + 5;
         const vehicleRight = v.x + v.width - 5;
 

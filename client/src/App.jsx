@@ -1,122 +1,215 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useCallback, useEffect, useRef, useState } from 'react';
+import GameCanvas from './components/GameCanvas';
+import GameHUD from './components/GameHUD';
+import GameOverModal from './components/GameOverModal';
+import LeaderboardModal from './components/LeaderboardModal';
+import LiveStatsTicker from './components/LiveStatsTicker';
+import MobileControls from './components/MobileControls';
+import StartScreen from './components/StartScreen';
+import { fetchStats, submitScore } from './services/api';
+import { soundEngine } from './utils/soundEngine';
 
-function App() {
-  const [count, setCount] = useState(0)
+const INITIAL_HUD = {
+  score: 0,
+  lanesCrossed: 0,
+  handRaisesUsed: 0,
+  handActive: false,
+  canRaiseHand: true,
+  handActiveRatio: 0,
+  cooldownRatio: 1,
+  mudActive: false,
+};
+
+export default function App() {
+  const [screen, setScreen] = useState('start'); // 'start' | 'playing'
+  const [playerName, setPlayerName] = useState(
+    () => localStorage.getItem('bl_playerName') || ''
+  );
+  const [district, setDistrict] = useState(
+    () => localStorage.getItem('bl_district') || 'ঢাকা'
+  );
+  const [bestScore, setBestScore] = useState(
+    () => Number(localStorage.getItem('bl_bestScore')) || 0
+  );
+
+  const [hud, setHud] = useState(INITIAL_HUD);
+  const [muted, setMuted] = useState(false);
+  const [gameOverInfo, setGameOverInfo] = useState(null);
+  const [lastRank, setLastRank] = useState(null);
+  const [isNewBest, setIsNewBest] = useState(false);
+  const [savingScore, setSavingScore] = useState(false);
+  const [leaderboardOpen, setLeaderboardOpen] = useState(false);
+
+  const [stats, setStats] = useState(null);
+  const [statsLoading, setStatsLoading] = useState(true);
+
+  const canvasRef = useRef(null);
+  const metaRef = useRef({ playerName, district, bestScore });
+
+  useEffect(() => {
+    metaRef.current = { playerName, district, bestScore };
+  }, [playerName, district, bestScore]);
+
+  const loadLiveStats = useCallback(async () => {
+    try {
+      const res = await fetchStats();
+      setStats(res);
+    } catch {
+      // ব্যাকএন্ড অফলাইন থাকলেও গেম স্মুথলি চলবে
+    } finally {
+      setStatsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadLiveStats();
+  }, [loadLiveStats]);
+
+  const handleToggleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    soundEngine.setMuted(next);
+  };
+
+  const handleStartGame = () => {
+    const cleanName = playerName.trim() || 'অজানা পথচারী';
+    setPlayerName(cleanName);
+    localStorage.setItem('bl_playerName', cleanName);
+    localStorage.setItem('bl_district', district);
+
+    // ইউজার ক্লিকে AudioContext আনলক করা
+    soundEngine.init();
+    setGameOverInfo(null);
+    setLastRank(null);
+    setIsNewBest(false);
+    setHud(INITIAL_HUD);
+    setScreen('playing');
+  };
+
+  const handleHudUpdate = useCallback((nextHud) => {
+    setHud(nextHud);
+  }, []);
+
+  const handleGameOver = useCallback(
+    async (info) => {
+      setGameOverInfo(info);
+
+      const { playerName: pName, district: pDist, bestScore: prevBest } = metaRef.current;
+      const finalName = pName.trim() || 'অজানা পথচারী';
+
+      if (info.score > prevBest) {
+        setBestScore(info.score);
+        setIsNewBest(true);
+        localStorage.setItem('bl_bestScore', String(info.score));
+      } else {
+        setIsNewBest(false);
+      }
+
+      setSavingScore(true);
+      try {
+        const res = await submitScore({
+          playerName: finalName,
+          district: pDist,
+          score: info.score,
+          lanesCrossed: info.lanesCrossed,
+          handRaisesUsed: info.handRaisesUsed,
+          killedBy: info.killedBy,
+        });
+        setLastRank(res.rank || null);
+        loadLiveStats();
+      } catch {
+        setLastRank(null);
+      } finally {
+        setSavingScore(false);
+      }
+    },
+    [loadLiveStats]
+  );
+
+  const handleRestart = () => {
+    setGameOverInfo(null);
+    setLastRank(null);
+    setIsNewBest(false);
+    setHud(INITIAL_HUD);
+    canvasRef.current?.restart();
+  };
+
+  const handleGoHome = () => {
+    setGameOverInfo(null);
+    setScreen('start');
+    loadLiveStats();
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="min-h-screen asphalt-bg flex flex-col justify-between">
+      <main className="flex-1 flex flex-col items-center justify-center py-3 px-2">
+        {screen === 'start' ? (
+          <StartScreen
+            playerName={playerName}
+            setPlayerName={setPlayerName}
+            district={district}
+            setDistrict={setDistrict}
+            bestScore={bestScore}
+            onStartGame={handleStartGame}
+            onOpenLeaderboard={() => setLeaderboardOpen(true)}
+            statsSlot={<LiveStatsTicker stats={stats} loading={statsLoading} />}
+          />
+        ) : (
+          <div className="w-full max-w-[500px] mx-auto">
+            <GameHUD
+              hud={hud}
+              playerName={playerName || 'অজানা পথচারী'}
+              district={district}
+              bestScore={bestScore}
+              muted={muted}
+              onToggleMute={handleToggleMute}
+              onOpenLeaderboard={() => setLeaderboardOpen(true)}
+              onGoHome={handleGoHome}
+            />
 
-      <div className="ticks"></div>
+            <GameCanvas
+              ref={canvasRef}
+              isActive={!gameOverInfo && !leaderboardOpen}
+              onHudUpdate={handleHudUpdate}
+              onGameOver={handleGameOver}
+            />
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+            <MobileControls
+              hud={hud}
+              onMove={(dx, dy) => canvasRef.current?.move(dx, dy)}
+              onHandRaise={() => canvasRef.current?.raiseHand()}
+            />
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+            <p className="text-center text-[11px] text-zinc-400 mt-2.5 hidden sm:block">
+              কিবোর্ড: <strong className="text-yellow-300">Arrow / WASD</strong> দিয়ে হাঁটো •{' '}
+              <strong className="text-yellow-300">Space / E</strong> দিয়ে হাত দেখাও!
+            </p>
+          </div>
+        )}
+      </main>
+
+      <footer className="py-2.5 text-center text-[11px] text-zinc-500 border-t border-zinc-800/70">
+        ব্রেক লাগা! 🚦 — ঢাকার রাস্তার ভালোবাসা ও আতঙ্ক থেকে তৈরি
+      </footer>
+
+      <GameOverModal
+        gameOverInfo={gameOverInfo}
+        playerName={playerName || 'অজানা পথচারী'}
+        district={district}
+        rank={lastRank}
+        isNewBest={isNewBest}
+        savingScore={savingScore}
+        onRestart={handleRestart}
+        onOpenLeaderboard={() => setLeaderboardOpen(true)}
+        onGoHome={handleGoHome}
+      />
+
+      <LeaderboardModal
+        isOpen={leaderboardOpen}
+        onClose={() => setLeaderboardOpen(false)}
+        currentPlayerName={playerName}
+        currentDistrict={district}
+      />
+    </div>
+  );
 }
-
-export default App
